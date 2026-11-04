@@ -9,7 +9,7 @@ Static HTML/CSS/JS site — no build, test, lint, or CI. No `package.json`, no `
 - **Admin**: `admin.html` — login via `adminUsername`/`adminPassword` from the `site_settings`
   table, falling back to `amitrazbanc` / `school1122@` (`js/admin.js:25-26`; seed defaults at
   `js/data.js:372-373`, re-defaulted at `js/admin.js:157-161`).
-- **Exam Portal / Account**: `Login_portal.html` — standalone SPA, 9005 lines, ~7.8k of which is
+- **Exam Portal / Account**: `Login_portal.html` — standalone SPA, ~9070 lines, ~7900 of which is
   one inline `<script>`. Uses CDN supabase-js v2, a *different* stack from the public pages.
 - Contact/about maps are static `maps.app.goo.gl` links, **not** iframes.
 
@@ -28,8 +28,9 @@ $o = [Array]::IndexOf($l, '<script>', 1100); $c = [Array]::IndexOf($l, '</script
 node --check "$env:TEMP\portal_check.js"
 ```
 
-Today that block opens at line 1143 and closes at 9002. Use the tag-locating version — the numbers
-drift with every commit.
+Sanity-check the extraction: the temp file should be ~7900 lines. If it's tiny, `IndexOf` matched
+the wrong tag (there are earlier `<script>` tags in the file). Line numbers drift every commit —
+the tag-locating version above is authoritative.
 
 `js/bs_calendar.js` is also CommonJS-loadable (`module.exports` at `bs_calendar.js:315`), so BS/AD
 conversion is unit-testable from the shell. This is the fastest way to validate date work:
@@ -49,13 +50,13 @@ supabase.js → cache.js → data.js → [bs_calendar.js] → main.js (or admin.
 
 `data.js` reads globals defined by the files before it, so order is load-bearing.
 
-- `index.html` (504-508) loads all five with `defer`.
-- `about.html`, `admissions.html`, `contact.html` load four scripts **synchronously** at end of
-  `<body>` (220-223 etc.), **without** `bs_calendar.js`.
+- `index.html` (513-517) loads all five with `defer`.
+- `about.html` (220-223), `admissions.html` (146-149), `contact.html` (136-139) load four scripts
+  **synchronously** at end of `<body>`, **without** `bs_calendar.js`.
 - `admin.html` (395-399) loads five scripts synchronously, `admin.js` instead of `main.js`.
-- **Exception** `notices.html` (125-162): loads only `supabase.js + cache.js + data.js`, then one
-  inline IIFE that consumes the `bsDateFromAd` / `MONTH_ORDER` / `ANNUAL_PLAN` / `DataStore` globals
-  directly. It does **not** load `main.js`, so `App.*` is unavailable there.
+- **Exception** `notices.html` (131-167): loads only `supabase.js + cache.js + data.js` (131-133),
+  then one inline IIFE (134-167) that consumes the `bsDateFromAd` / `MONTH_ORDER` / `ANNUAL_PLAN` /
+  `DataStore` globals directly. It does **not** load `main.js`, so `App.*` is unavailable there.
 - `Login_portal.html` (13-16): CDN supabase-js v2 + `js/exam_helper.js` + `js/bs_calendar.js`.
 
 ## Data architecture
@@ -136,14 +137,19 @@ brand/voice in `PRODUCT.md`.
   is not in the HTML files.
 - Sections lazy-load via `IntersectionObserver` (`main.js:96`, 200px rootMargin) and fall back to
   eager rendering under `prefers-reduced-motion`.
+- Responsive breakpoints live at the end of `style.css`: 1100px (nav becomes a fixed drawer under
+  `--header-h` with the hamburger visible), 992px (two-column blocks collapse), 768px (single column,
+  16px inputs), 480px (compact spacing), 360px (tightest). `hover:none` neutralizes hover transforms;
+  `max-height:560px` compacts heroes. `admin.css` mirrors 768/480/360 and sets `--admin-topbar`
+  (73/65/61px) so the off-canvas sidebar height matches the wrapped top bar — keep the two in sync.
 - **Four marquee strips**, each an `overflow:hidden` wrapper around a `width:fit-content` track whose
   HTML content is **emitted twice** so `translateX(-50%)` loops seamlessly (e.g. `main.js:540,553,585`
   — `'<div class="X-track">' + cards + cards + '</div>'`):
   - `.gallery-track`, `.teachers-track`, `.staff-track` → `@keyframes gmarquee`, 90s, paused by
-    CSS `:hover` (`style.css:179-181, 367-369, 379-384`).
+    CSS `:hover` (`style.css:181-182, 369-370, 381-382`; keyframes at 386).
   - `.testimonials-track` → `@keyframes tmarquee`, 40s, and because it sits inside a masked
     `.testimonials-slider` it pauses via **JS** `mouseenter`/`mouseleave` listeners
-    (`main.js:615-620`, `style.css:399-408`) — don't "fix" it to CSS-only.
+    (`main.js:614-619`, `style.css:401-410`) — don't "fix" it to CSS-only.
   - Cards are 260px (`flex:0 0 260px`); people cards narrow to 200px at ≤480px and 165px at ≤360px,
     while `.gallery-item` stays 260px. People cards use a 128px round photo.
   - If you change how many cards render, you must keep the content doubled or the loop jumps.
@@ -335,8 +341,10 @@ Search the file for `REQUIRED ONE-TIME` when a portal feature reports missing da
 - **No `.gitignore`** — git tracks all 176 files, including `graphify-out/` (analysis artifacts, not
   part of the app) and the 12 MB `sql/teacher_photo_updates.sql`. Don't add throwaway files to the
   repo root expecting them to be ignored.
-- **Never run a repo-wide regex search that includes `Login_portal.html`** — ripgrep dies with
-  `Ripgrep JSON record exceeded 65536 bytes` because of the giant single lines. Search that file with
-  fixed strings against a single file, or use the OpenCode `grep` tool on a specific file, or work
-  from `node --check`.
+- **Never run a repo-wide content search** — it fails with `Ripgrep JSON record exceeded 65536
+  bytes` because of `Login_portal.html`'s giant single lines. Searching `Login_portal.html` *alone*
+  works fine (fixed strings or the OpenCode `grep` tool scoped to that one file). Standalone `rg`
+  is not on PATH either. Otherwise work from `node --check`.
+- `README.md` lags reality (says `Login_portal.html` is ~6800 lines, lists only 5 SQL migrations) —
+  this file is the current one.
 - Working tree is normally clean; check `git status` before assuming your edits are the only changes.

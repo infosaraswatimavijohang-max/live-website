@@ -631,9 +631,16 @@ var App = {
     var faEl = document.getElementById('footerAddress');
     if (faEl) faEl.textContent = settings.address || 'Satyawati-6, Gulmi';
     var fpEl = document.getElementById('footerPhone');
-    if (fpEl) fpEl.textContent = settings.phone || '+977-9857064140';
+    if (fpEl) {
+      var phone = String(settings.phone || '+977-9857064140');
+      var telHref = phone.replace(/[^\d+]/g, '');
+      fpEl.innerHTML = '<a href="tel:' + telHref.replace(/"/g, '') + '">' + phone.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</a>';
+    }
     var feEl = document.getElementById('footerEmail');
-    if (feEl) feEl.textContent = settings.email || 'saraswatischool60@gmail.com';
+    if (feEl) {
+      var email = String(settings.email || 'saraswatischool60@gmail.com');
+      feEl.innerHTML = '<a href="mailto:' + email.replace(/"/g, '&quot;').replace(/</g, '&lt;') + '">' + email.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</a>';
+    }
   },
 
   async renderHeroSlides() {

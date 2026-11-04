@@ -13,7 +13,6 @@
   <link rel="icon" type="image/webp" href="assets/images/School%20circular%20logo.webp">
   <link rel="apple-touch-icon" href="assets/images/School%20circular%20logo.webp">
   <link rel="alternate" hreflang="en" href="https://saraswatisecschool.edu.np/notices.html">
-  <link rel="alternate" hreflang="ne" href="https://saraswatisecschool.edu.np/notices.html">
   <link rel="alternate" hreflang="x-default" href="https://saraswatisecschool.edu.np/notices.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Shree Saraswati Secondary School">
@@ -25,7 +24,7 @@
   <meta property="og:image:alt" content="School campus of Shree Saraswati Secondary School">
   <meta property="og:image:type" content="image/webp">
   <meta property="og:url" content="https://saraswatisecschool.edu.np/notices.html">
-  <meta property="og:locale" content="ne_NP">
+  <meta property="og:locale" content="en_NP">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@saraswatisec">
   <meta name="twitter:title" content="Notices & News | Shree Saraswati Secondary School, Gulmi">
@@ -37,6 +36,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="dns-prefetch" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://amqffyhlutiqarwdzcir.supabase.co">
   <link rel="stylesheet" href="css/style.css">
   <link rel="preload" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Noto+Serif:wght@400;700&display=swap" as="style" onload="this.onload=null;this.rel='stylesheet'">
   <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" as="style" onload="this.onload=null;this.rel='stylesheet'">
@@ -76,9 +76,14 @@
   </div>
 </header>
 
-<main id="notices-content" tabindex="-1">
+<main id="notices-content" tabindex="-1"><noscript>
+  <div class="noscript-note">
+    <p>Notices require JavaScript to display. Please enable JavaScript, or contact the school at
+    <a href="tel:+9779857064140">+977-9857064140</a>.</p>
+  </div>
+</noscript>
 <section class="page-hero">
-  <div class="hero-bg"><img src="assets/images/General%20Block.webp" alt="School campus of Shree Saraswati Secondary School" loading="lazy"></div>
+  <div class="hero-bg"><img src="assets/images/General%20Block.webp" alt="School campus of Shree Saraswati Secondary School" loading="eager" fetchpriority="high"></div>
   <div class="hero-overlay"></div>
   <div class="page-hero-content">
     <h1>Notice Board</h1>
@@ -98,13 +103,14 @@
   <div class="container">
     <div class="footer-grid">
       <div class="footer-about">
-        <img src="assets/images/School%20circular%20logo.webp" alt="Logo" class="footer-logo">
+        <img src="assets/images/School%20circular%20logo.webp" alt="Shree Saraswati Secondary School logo" class="footer-logo" width="56" height="56">
         <h3>Shree Saraswati Secondary School</h3>
         <p>शिक्षा नै सशक्तिकरण</p>
       </div>
       <div class="footer-contact">
         <h3>Contact Us</h3>
         <p><i class="fas fa-map-marker-alt"></i> Satyawati Rural Municipality-6, Johang, Gulmi, Nepal</p>
+        <p><i class="fas fa-phone"></i> <a href="tel:+9779857064140">+977-9857064140</a></p>
       </div>
       <div class="footer-links">
         <h3>Quick Links</h3>
