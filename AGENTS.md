@@ -9,7 +9,7 @@ Static HTML/CSS/JS site — no build, test, lint, or CI. No `package.json`, no `
 - **Admin**: `admin.html` — login via `adminUsername`/`adminPassword` from the `site_settings`
   table, falling back to `amitrazbanc` / `school1122@` (`js/admin.js:25-26`; seed defaults at
   `js/data.js:372-373`, re-defaulted at `js/admin.js:157-161`).
-- **Exam Portal / Account**: `Login_portal.html` — standalone SPA, ~9070 lines, ~7900 of which is
+- **Exam Portal / Account**: `Login_portal.html` — standalone SPA, ~9100 lines, ~7920 of which is
   one inline `<script>`. Uses CDN supabase-js v2, a *different* stack from the public pages.
 - Contact/about maps are static `maps.app.goo.gl` links, **not** iframes.
 
@@ -97,7 +97,7 @@ otherwise it seeds `site_settings`, slides, and `about` first.
 | `js/data.js` | `DataStore`, `compressImage()`, `seedData()`, `NepaliDate`, `ANNUAL_PLAN`, `BS_HOLIDAYS`, `BS_MONTH_DAYS` |
 | `js/main.js` | Renders public site (`App` object, lazy sections via `IntersectionObserver`) |
 | `js/admin.js` | Admin CRUD (`Admin` object) |
-| `js/exam_helper.js` | `EXAM_COLUMNS`, `examCache`, `examCols()` |
+| `js/exam_helper.js` | Legacy `EXAM_COLUMNS`/`examCache`/`examCols()`; loaded by the portal but never referenced — don't assume it drives portal queries |
 | `js/bs_calendar.js` | AD↔BS for BS 1975–2099 + auto BS date decoration. `module.exports` at line 315 |
 | `css/style.css` | OKLCH tokens at `:root` (lines 3-28), dark overrides at 30 |
 | `css/admin.css` | Admin dashboard styles |
@@ -146,10 +146,10 @@ brand/voice in `PRODUCT.md`.
   HTML content is **emitted twice** so `translateX(-50%)` loops seamlessly (e.g. `main.js:540,553,585`
   — `'<div class="X-track">' + cards + cards + '</div>'`):
   - `.gallery-track`, `.teachers-track`, `.staff-track` → `@keyframes gmarquee`, 90s, paused by
-    CSS `:hover` (`style.css:181-182, 369-370, 381-382`; keyframes at 386).
+    CSS `:hover` (`style.css:182-183, 372-373, 384-385`; keyframes at 389).
   - `.testimonials-track` → `@keyframes tmarquee`, 40s, and because it sits inside a masked
     `.testimonials-slider` it pauses via **JS** `mouseenter`/`mouseleave` listeners
-    (`main.js:614-619`, `style.css:401-410`) — don't "fix" it to CSS-only.
+    (`main.js:614-619`, `style.css:404-413`) — don't "fix" it to CSS-only.
   - Cards are 260px (`flex:0 0 260px`); people cards narrow to 200px at ≤480px and 165px at ≤360px,
     while `.gallery-item` stays 260px. People cards use a 128px round photo.
   - If you change how many cards render, you must keep the content doubled or the loop jumps.
@@ -219,19 +219,26 @@ migrations, not schema.
 
 - **Edit surgically.** The file is mostly a handful of enormous single lines (max ~253 KB). Prefer
   targeted `edit` calls over bulk rewrites, and always finish with the `node --check` recipe above.
-- Uses CDN supabase-js v2, its own auth (username/password per student/teacher), its own cache
-  (`examCache`), and its own column map (`EXAM_COLUMNS` in `js/exam_helper.js`) — a completely
-  separate stack from the public pages, sharing only the Supabase project.
-- On every load it syncs the relational tables (`classes, subjects, teachers, students, exams, marks,
-  images, assignments, notes`) into a single `exam_portal_kv` table as `structure` + `auth` blobs;
-  the app reads `STRUCT` from that blob. Photos are deliberately stripped before persisting
-  (`persistStructure()`), so cached rows are image-less.
+- Uses CDN supabase-js v2, its own auth (username/password per student/teacher), and its own
+  `exam_portal_kv` cache — a completely separate stack from the public pages, sharing only the
+  Supabase project.
+- **Two-layer persistence.** The real relational tables (`classes`, `subjects`, `teachers`, `students`,
+  `exams`, `marks`, `images`, `assignments`, `notes`) are authoritative; add/edit/delete goes through
+  `db*` helpers straight to them. `exam_portal_kv` only caches `structure`/`auth` (what the login
+  screen reads), `permissions`, and `gradesheet-settings`. `loadAll()` reads those kv blobs, then
+  kicks off `syncFromRelationalTables()` via `BACKGROUND_SYNC_PROMISE` — deliberately *not* awaited
+  by login (except a first run with no cached classes/students) — and re-persists `structure`/`auth`.
+  Don't treat the kv blob as the source of truth.
+- Photos are stripped from `persistStructure()`/`persistAuth()` and re-hydrated via
+  `hydratePhotoUrls()` (base64 `photo_url` can be hundreds of KB per row), so never `select('*')`
+  students/teachers.
 - **STRUCT field names deliberately differ from DB column names**: classes use `name` not
   `class_label`; students use `name` / `roll` / `classId` not `full_name` / `school_roll_no` /
-  `class_id`. Inline mapping goes through `EXAM_COLUMNS`. Don't "tidy" these apart.
-- `EXAM_COLUMNS.subjects` in `exam_helper.js` intentionally omits `credit_hour` — subjects are fetched
-  in a *separate* query (`Login_portal.html` subjects loader) that requests `credit_hour` and retries
-  without it on a missing-column error, so a pre-011 schema doesn't fail the whole select.
+  `class_id`. Mapping lives in `syncFromRelationalTables()` (and `mapExamRow()` for exams). Don't
+  "tidy" these apart.
+- Subjects are fetched in a *separate* query in `fetchAllFromTables()` that requests `credit_hour` and
+  retries without it on a missing-column error, so a pre-011 schema doesn't blank subjects. The
+  `EXAM_COLUMNS` map in `js/exam_helper.js` is loaded but unused by the portal.
 - **Export to storage**: Gradesheet and Class Ledger have an Export button (`exportGradesheetNow()` /
   `exportLedgerNow()`). It serializes the rendered document as a self-contained HTML file (all app
   `<style>` blocks inlined, `.no-print` chrome stripped, `@media print` rules dropped) into the
@@ -256,7 +263,8 @@ migrations, not schema.
 
 - Student default password = roll number; teacher default password = username (first name).
   Passwords are **plaintext columns** on `students`/`teachers`, copied into the `exam_portal_kv`
-  `structure`/`auth` blobs.
+  `structure`/`auth` blobs. `syncFromRelationalTables()` prefers the in-memory credential over the
+  fetched row, so a slow background sync can't revert a password just changed in this session.
 - `pwdToggleHtml` can only reveal the *default* password. After the user changes it
   (`mustChangePassword === false`) the admin sees "Changed by user (hidden)" and cannot view it.
 - Admin recovery: the students table **Reset Password** button restores the roll number
@@ -266,8 +274,8 @@ migrations, not schema.
 
 ### In-app database setup banners
 
-`Login_portal.html` embeds its own "REQUIRED ONE-TIME DATABASE SETUP" comment blocks (around char
-offsets 71k-79k) with ready-to-paste SQL for things not covered by `sql/`: Designations / Class
+`Login_portal.html` embeds its own "REQUIRED ONE-TIME DATABASE SETUP" comment blocks (four of them,
+search the file for `REQUIRED ONE-TIME`) with ready-to-paste SQL for things not covered by `sql/`: Designations / Class
 Teacher (`teachers.class_teacher_of`), Subject Credit Hours (`subjects.credit_hour`), Assignments &
 Notes/Notices (`assignments`/`notes` tables, `file_name` columns), and login credentials + photos.
 Search the file for `REQUIRED ONE-TIME` when a portal feature reports missing data.
@@ -296,6 +304,11 @@ Search the file for `REQUIRED ONE-TIME` when a portal feature reports missing da
   `mthsSync`). Rows with no type, or 0% + Rs 0, are **deleted** on Save. `discountMonthsLabel()` renders
   the month inset in summary/collection labels. `saveDiscounts` retries without `discount_months` on
   a missing-column error.
+- **Voucher lines**: `voucherFeeRows()` splits each collected fee into charge / discount / display-only
+  "Remaining" rows (`VOUCHER_COUNTED` excludes `subtotal` so the receipt total still equals the amount
+  collected), and `voucherWaiverRow()` rebuilds the bill-level fixed waiver for live bills *and*
+  reprints (the waiver is never written to `fee_collections`). `printBill()` must match siblings on
+  `bill_no + fiscal_year + student_id` — bill numbers run per fiscal year, not per student.
 
 ## Alumni (`Login_portal.html`)
 
@@ -322,9 +335,9 @@ Search the file for `REQUIRED ONE-TIME` when a portal feature reports missing da
 - Visibility is enforced **client-side only** by `backupCanView()`: `public`, `private` (uploader +
   admin), `class` (that class's students/teachers + admin), `student` (that student + admin). Because
   the bucket is public, do not treat this as a security boundary.
-- Admin gets full edit + delete (storage object *and* metadata row); teachers may upload and view
-  only; students see only what passes `backupCanView()`. Filtering is driven by the `BACKUP_FILTER`
-  object (title/filename/uploader, category, doc type, visibility).
+- Admin gets full edit + delete (storage object *and* metadata row); teaching staff may upload and
+  view, non-teaching staff are view-only; students see only what passes `backupCanView()`. Filtering
+  is driven by the `BACKUP_FILTER` object (title/filename/uploader, category, doc type, visibility).
 
 ## Domain
 

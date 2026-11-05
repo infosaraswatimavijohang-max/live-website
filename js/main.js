@@ -538,6 +538,7 @@ var App = {
       return '<div class="teacher-card"><img src="' + (photo || placeholder) + '" alt="' + (t.name || '') + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + placeholder + '\'"><div class="tinfo"><h4>' + (t.name || '') + '</h4>' + (t.subject ? '<span class="tsubject">' + t.subject + '</span>' : '') + (t.qualification ? '<p class="tqual">' + t.qualification + '</p>' : '') + '</div></div>';
     }).join('');
     container.innerHTML = '<div class="teachers-track">' + cards + cards + '</div>';
+    initMarqueeNav(container, 'teachers', teachers.length);
   }); },
 
   renderStaff() { return DataStore.get('STAFF').then(function (staff) {
@@ -551,6 +552,7 @@ var App = {
       return '<div class="staff-card"><img src="' + (photo || placeholder) + '" alt="' + (s.name || '') + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + placeholder + '\'"><div class="sinfo"><h4>' + (s.name || '') + '</h4><span class="sposition">' + (s.position || '') + '</span></div></div>';
     }).join('');
     container.innerHTML = '<div class="staff-track">' + cards + cards + '</div>';
+    initMarqueeNav(container, 'staff', staff.length);
   }); },
 
   renderGallery() { return DataStore.get('GALLERY').then(function (gallery) {
@@ -587,6 +589,7 @@ var App = {
     var lbNext = document.getElementById('lbNext');
     if (lbPrev) lbPrev.style.display = images.length > 1 ? '' : 'none';
     if (lbNext) lbNext.style.display = images.length > 1 ? '' : 'none';
+    initMarqueeNav(container, 'gallery', images.length);
   },
 
   renderEvents() { return DataStore.get('EVENTS').then(function (events) {
@@ -849,6 +852,190 @@ var App = {
     });
   }
 };
+
+function initMarqueeNav(wrapper, kind, count) {
+  if (!wrapper) return;
+  var track = wrapper.querySelector('.teachers-track, .staff-track, .gallery-track');
+  if (!track) return;
+  if (wrapper._marqueeNav) wrapper._marqueeNav.destroy();
+
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var setSize = count > 0 ? count : Math.floor(track.children.length / 2);
+  var off = 0, half = 0, step = 260, speed = 0;
+  var rafId = null, animId = null, lastTs = 0, holdUntil = 0;
+  var hovering = false, focused = false, inView = true, animating = false, scrollable = false;
+  var destroyed = false, io = null, ro = null;
+
+  function now() { return window.performance && performance.now ? performance.now() : Date.now(); }
+
+  function makeBtn(cls, dir) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'marquee-nav ' + cls;
+    b.setAttribute('aria-label', (dir < 0 ? 'Previous ' : 'Next ') + (kind || 'items'));
+    b.innerHTML = '<i class="fas fa-chevron-' + (dir < 0 ? 'left' : 'right') + '" aria-hidden="true"></i>';
+    b.addEventListener('click', function (e) { e.preventDefault(); stepBy(dir); });
+    return b;
+  }
+
+  var prevBtn = makeBtn('prev', -1);
+  var nextBtn = makeBtn('next', 1);
+  wrapper.appendChild(prevBtn);
+  wrapper.appendChild(nextBtn);
+  track.style.animation = 'none';
+
+  function apply() { track.style.transform = 'translate3d(' + (-off) + 'px,0,0)'; }
+
+  function normalize() { off = half > 0 ? ((off % half) + half) % half : 0; }
+
+  function fillTrack() {
+    if (!setSize || setSize < 1) return;
+    var first = track.children[0];
+    var marker = track.children[setSize];
+    if (!first || !marker) return;
+    var period = marker.offsetLeft - first.offsetLeft;
+    if (!period || period <= 0) return;
+    var guard = 0;
+    while (track.scrollWidth < wrapper.clientWidth + period && guard < 20) {
+      for (var i = 0; i < setSize; i++) {
+        var src = track.children[i];
+        if (!src) break;
+        track.appendChild(src.cloneNode(true));
+      }
+      guard++;
+    }
+  }
+
+  function measure() {
+    fillTrack();
+    var kids = track.children;
+    var first = kids[0];
+    var marker = kids[setSize];
+    half = (first && marker) ? (marker.offsetLeft - first.offsetLeft) : (track.scrollWidth / 2);
+    if (!half || half < 0) half = 0;
+    step = kids.length > 1 ? (kids[1].offsetLeft - first.offsetLeft) : (first ? first.offsetWidth : 260);
+    if (!step || step < 0) step = first ? first.offsetWidth : 260;
+    speed = half / 90000;
+    if (half > 0) normalize(); else off = 0;
+    scrollable = track.scrollWidth > wrapper.clientWidth + 4;
+    prevBtn.hidden = !scrollable;
+    nextBtn.hidden = !scrollable;
+    if (!scrollable) off = 0;
+    apply();
+  }
+
+  function animateTo(to, duration) {
+    if (animId) { cancelAnimationFrame(animId); animId = null; }
+    animating = true;
+    if (reduce || duration <= 0 || !half) {
+      off = to;
+      normalize();
+      apply();
+      animating = false;
+      return;
+    }
+    var from = off, start = now();
+    function tick(ts) {
+      if (destroyed) return;
+      var p = Math.min(1, (ts - start) / duration);
+      var e = 1 - Math.pow(1 - p, 3);
+      off = from + (to - from) * e;
+      apply();
+      if (p < 1) {
+        animId = requestAnimationFrame(tick);
+      } else {
+        animId = null;
+        off = to;
+        normalize();
+        apply();
+        animating = false;
+      }
+    }
+    animId = requestAnimationFrame(tick);
+  }
+
+  function stepBy(dir) {
+    if (!half || !scrollable) return;
+    holdUntil = now() + 2500;
+    normalize();
+    apply();
+    var to;
+    if (dir > 0) {
+      to = off + step;
+    } else {
+      if (off < step) off += half;
+      to = off - step;
+    }
+    animateTo(to, 450);
+  }
+
+  function loop(ts) {
+    if (destroyed) return;
+    rafId = requestAnimationFrame(loop);
+    if (!lastTs) lastTs = ts;
+    var dt = ts - lastTs;
+    lastTs = ts;
+    if (reduce || !half || !scrollable || animating || hovering || focused || !inView || document.hidden || ts < holdUntil) return;
+    if (dt > 100) dt = 100;
+    off += speed * dt;
+    if (off >= half) off -= half;
+    apply();
+  }
+
+  var canHover = window.matchMedia('(hover: hover)').matches;
+  function onEnter() { if (canHover) hovering = true; }
+  function onLeave() { hovering = false; }
+  function onFocusIn() { focused = true; }
+  function onFocusOut(e) { if (!wrapper.contains(e.relatedTarget)) focused = false; }
+  function onKey(e) {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stepBy(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); stepBy(1); }
+  }
+  function onResize() { measure(); }
+
+  wrapper.addEventListener('mouseenter', onEnter);
+  wrapper.addEventListener('mouseleave', onLeave);
+  wrapper.addEventListener('focusin', onFocusIn);
+  wrapper.addEventListener('focusout', onFocusOut);
+  wrapper.addEventListener('keydown', onKey);
+  window.addEventListener('resize', onResize);
+
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(function (entries) {
+      inView = entries[0].isIntersecting;
+      lastTs = 0;
+    }, { rootMargin: '150px' });
+    io.observe(wrapper);
+  }
+  if ('ResizeObserver' in window) {
+    ro = new ResizeObserver(function () { measure(); });
+    ro.observe(track);
+  }
+
+  measure();
+  rafId = requestAnimationFrame(loop);
+
+  wrapper._marqueeNav = {
+    destroy: function () {
+      destroyed = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (animId) cancelAnimationFrame(animId);
+      if (io) io.disconnect();
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', onResize);
+      wrapper.removeEventListener('mouseenter', onEnter);
+      wrapper.removeEventListener('mouseleave', onLeave);
+      wrapper.removeEventListener('focusin', onFocusIn);
+      wrapper.removeEventListener('focusout', onFocusOut);
+      wrapper.removeEventListener('keydown', onKey);
+      if (prevBtn.parentNode) prevBtn.parentNode.removeChild(prevBtn);
+      if (nextBtn.parentNode) nextBtn.parentNode.removeChild(nextBtn);
+      track.style.animation = '';
+      track.style.transform = '';
+      wrapper._marqueeNav = null;
+    }
+  };
+}
 
 function getPlaceholderImage(name) {
   var initial = name ? name.charAt(0).toUpperCase() : 'T';
