@@ -132,7 +132,10 @@ const Admin = {
     try {
       var stats = await DataStore.getDashboardStats();
       var testimonials = await DataStore.get('TESTIMONIALS');
-      var tCount = Array.isArray(testimonials) ? testimonials.length : (stats.testimonials || 0);
+      var tLocal = [];
+      try { tLocal = JSON.parse(localStorage.getItem('sss_testimonials') || '[]'); } catch (e) {}
+      var tCount = Array.isArray(testimonials) && testimonials.length ? testimonials.length
+        : (Array.isArray(tLocal) && tLocal.length ? tLocal.length : (stats.testimonials || 0));
       document.getElementById('dashSlides').textContent = stats.slides || 0;
       document.getElementById('dashNotices').textContent = stats.notices || 0;
       document.getElementById('dashPrograms').textContent = stats.programs || 0;
@@ -146,7 +149,8 @@ const Admin = {
       try {
         var t = await DataStore.get('TESTIMONIALS');
         var el = document.getElementById('dashTestimonials');
-        if (el && Array.isArray(t)) el.textContent = t.length;
+        var local = []; try { local = JSON.parse(localStorage.getItem('sss_testimonials') || '[]'); } catch (e3) {}
+        if (el) el.textContent = (Array.isArray(t) && t.length ? t.length : (Array.isArray(local) ? local.length : 0));
       } catch (e2) {}
     }
     var admissions = JSON.parse(localStorage.getItem('sss_admissions') || '[]');
