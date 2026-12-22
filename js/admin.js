@@ -131,6 +131,8 @@ const Admin = {
   async loadDashboard() {
     try {
       var stats = await DataStore.getDashboardStats();
+      var testimonials = await DataStore.get('TESTIMONIALS');
+      var tCount = Array.isArray(testimonials) ? testimonials.length : (stats.testimonials || 0);
       document.getElementById('dashSlides').textContent = stats.slides || 0;
       document.getElementById('dashNotices').textContent = stats.notices || 0;
       document.getElementById('dashPrograms').textContent = stats.programs || 0;
@@ -138,11 +140,18 @@ const Admin = {
       document.getElementById('dashStaff').textContent = stats.staff || 0;
       document.getElementById('dashGallery').textContent = stats.gallery || 0;
       document.getElementById('dashEvents').textContent = stats.events || 0;
-      document.getElementById('dashTestimonials').textContent = stats.testimonials || 0;
-    } catch(e) { console.warn('Dashboard load error:', e); }
+      document.getElementById('dashTestimonials').textContent = tCount;
+    } catch(e) {
+      console.warn('Dashboard load error:', e);
+      try {
+        var t = await DataStore.get('TESTIMONIALS');
+        var el = document.getElementById('dashTestimonials');
+        if (el && Array.isArray(t)) el.textContent = t.length;
+      } catch (e2) {}
+    }
     var admissions = JSON.parse(localStorage.getItem('sss_admissions') || '[]');
     document.getElementById('dashAdmissions').textContent = admissions.length;
-    var settings = await DataStore.get('SETTINGS') || {};
+    var settings = this._settings || await DataStore.get('SETTINGS') || {};
     document.getElementById('dashAdmissionForm').textContent = settings.admissionEnabled !== false ? 'Enabled' : 'Disabled';
   },
 
@@ -624,11 +633,13 @@ const Admin = {
       return '<div class="testimonial-row"><img src="' + (photo || placeholder) + '" alt="' + (t.name || '') + '" onerror="this.src=\'' + placeholder + '\'"><div class="testimonial-body"><h4>' + (t.name || '') + '</h4><span class="trole">' + (t.role || '') + '</span><p class="tquote">"' + (t.quote || '') + '"</p></div><div class="item-actions"><button class="btn-delete" onclick="Admin.deleteTestimonial(\'' + (t.id || '') + '\')">Delete</button></div></div>';
     }
     if (testimonials.length) {
-      container.innerHTML = '<div class="testimonial-track">' + testimonials.map(card).join('') + testimonials.map(card).join('') + '</div>';
+      container.innerHTML = testimonials.map(card).join('');
     } else {
       container.innerHTML = '<p>No testimonials yet.</p>';
     }
     document.getElementById('testimonialsCount').textContent = testimonials.length + ' testimonials';
+    var dash = document.getElementById('dashTestimonials');
+    if (dash) dash.textContent = testimonials.length;
   },
 
   async addTestimonial() {
@@ -639,7 +650,8 @@ const Admin = {
     if (fileInput.files[0]) t.photo_url = await compressImage(fileInput.files[0]);
     await DataStore.push('TESTIMONIALS', t);
     showToast('Testimonial saved!');
-    this.loadTestimonials();
+    await this.loadTestimonials();
+    this.loadDashboard();
     clearForm(['testimonialName', 'testimonialDesignation', 'testimonialMessage', 'testimonialPhoto']);
   },
 
@@ -647,7 +659,8 @@ const Admin = {
     if (!confirm('Delete this testimonial?')) return;
     await DataStore.delete('TESTIMONIALS', id);
     showToast('Testimonial deleted from Supabase');
-    this.loadTestimonials();
+    await this.loadTestimonials();
+    this.loadDashboard();
   },
 
   async loadMarquee() {

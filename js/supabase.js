@@ -272,9 +272,14 @@ const supabase = (() => {
       try {
         return await this.count(table);
       } catch (e) {
-        const localKey = 'sss_' + table;
-        const local = JSON.parse(localStorage.getItem(localKey) || '[]');
-        return Array.isArray(local) ? local.length : 0;
+        const keys = ['sss_' + table, 'sss_' + String(table).toUpperCase()];
+        for (var i = 0; i < keys.length; i++) {
+          try {
+            const local = JSON.parse(localStorage.getItem(keys[i]) || 'null');
+            if (Array.isArray(local)) return local.length;
+          } catch (e2) {}
+        }
+        return 0;
       }
     },
 
