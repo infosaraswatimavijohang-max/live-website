@@ -40,7 +40,22 @@ const DataStore = {
   async get(key, opts) {
     opts = opts || {};
     const table = this.TABLES[key] || key;
-    if (this._cache[key] && !opts.force) return this._cache[key];
+    if (this._cache[key] && !opts.force) {
+      if (Array.isArray(this._cache[key]) && this._cache[key].length === 0) {
+        const local = localStorage.getItem(this.PREFIX + key);
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              this._cache[key] = parsed;
+              CacheManager.set(key, parsed);
+              return parsed;
+            }
+          } catch (e2) {}
+        }
+      }
+      return this._cache[key];
+    }
 
     if (this.LOCAL_ONLY_KEYS[key]) {
       const cached = CacheManager.get(key);

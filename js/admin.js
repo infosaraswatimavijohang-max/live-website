@@ -114,9 +114,9 @@ const Admin = {
       this.loadEvents(),
       this.loadTestimonials(),
       this.loadMarquee(),
-      this.loadDashboard(),
       this.loadHomepageVisibility()
     ]);
+    await this.loadDashboard();
   },
 
   async loadHomepageVisibility() {
