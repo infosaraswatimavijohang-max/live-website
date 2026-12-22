@@ -1,4 +1,20 @@
 const Admin = {
+  filterList(containerId, query) {
+    var container = document.getElementById(containerId);
+    if (!container) return;
+    var q = (query || '').toLowerCase().trim();
+    var items = container.querySelectorAll('.item-card, .slide-item, .notice-item, .event-item, .testimonial-row, .admission-item, .program-card, .gallery-item, .marquee-item');
+    items.forEach(function (el) {
+      var text = (el.textContent || '').toLowerCase();
+      el.style.display = !q || text.indexOf(q) !== -1 ? '' : 'none';
+    });
+  },
+  scrollToForm(sectionId) {
+    var section = document.getElementById(sectionId);
+    if (!section) return;
+    var form = section.querySelector('.add-form');
+    if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
   isLoggedIn: false,
   _settings: null,
 
@@ -723,7 +739,7 @@ const Admin = {
     var container = document.getElementById('admissionsList');
     container.innerHTML = admissions.map(function (a) {
       return '<div class="admission-item"><div><strong>' + (a.studentName || a.name || '') + '</strong> - Class ' + (a.applyClass || a.class || '') + '<br><small>' + (a.district || '') + ' | ' + (a.fatherName || a.father || '') + '</small></div><span class="badge badge-' + (a.status || 'pending') + '">' + (a.status || 'pending') + '</span></div>';
-    }).join('') || '<p>No admission inquiries yet.</p>';
+    }).join('') || '<p class="empty-state">No admission inquiries yet.</p>';
     var total = admissions.length;
     var pending = admissions.filter(function (a) { return a.status === 'pending'; }).length;
     document.getElementById('admissionsTotal').textContent = total;

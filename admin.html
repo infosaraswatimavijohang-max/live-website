@@ -225,7 +225,7 @@
             <p class="section-sub">Manage homepage slideshow images and call-to-action buttons.</p>
           </div>
         </div>
-        <div class="section-header"><h3>Current Slides</h3><span class="item-count" id="slidesCount">0 slides</span></div>
+        <div class="section-header"><h3>Current Slides</h3><div class="section-tools"><span class="item-count" id="slidesCount">0 slides</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('slides')"><i class="fas fa-plus"></i> Add Slide</button></div></div>
         <div class="slides-list" id="slidesList"></div>
         <div class="add-form"><h3>Add New Slide</h3>
           <div class="form-grid">
@@ -292,7 +292,7 @@
             <p class="section-sub">Publish and manage school announcements.</p>
           </div>
         </div>
-        <div class="section-header"><h3>All Notices</h3><span class="item-count" id="noticesCount">0 notices</span></div>
+        <div class="section-header"><h3>All Notices</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search notices..." oninput="Admin.filterList('noticesList', this.value)"><span class="item-count" id="noticesCount">0 notices</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('notices')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="notices-list" id="noticesList"></div>
         <div class="add-form"><h3>Add Notice</h3>
           <div class="form-grid">
@@ -314,7 +314,7 @@
             <p class="section-sub">Manage academic and technical programs shown on the website.</p>
           </div>
         </div>
-        <div class="section-header"><h3>Academic Programs</h3><span class="item-count" id="programsCount">0 programs</span></div>
+        <div class="section-header"><h3>Academic Programs</h3><div class="section-tools"><span class="item-count" id="programsCount">0 programs</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('programs')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="programs-grid" id="programsGrid"></div>
         <div class="add-form"><h3>Add Program</h3>
           <div class="form-grid">
@@ -333,7 +333,7 @@
             <p class="section-sub">Add and update teaching staff profiles.</p>
           </div>
         </div>
-        <div class="section-header"><h3>All Teachers</h3><span class="item-count" id="teachersCount">0 teachers</span></div>
+        <div class="section-header"><h3>All Teachers</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search teachers..." oninput="Admin.filterList('teachersGrid', this.value)"><span class="item-count" id="teachersCount">0 teachers</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('teachers')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="items-grid" id="teachersGrid"></div>
         <div class="add-form"><h3>Add Teacher</h3>
           <div class="form-grid">
@@ -356,7 +356,7 @@
             <p class="section-sub">Manage non-teaching staff members.</p>
           </div>
         </div>
-        <div class="section-header"><h3>All Staff</h3><span class="item-count" id="staffCount">0 staff</span></div>
+        <div class="section-header"><h3>All Staff</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search staff..." oninput="Admin.filterList('staffGrid', this.value)"><span class="item-count" id="staffCount">0 staff</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('staff')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="items-grid" id="staffGrid"></div>
         <div class="add-form"><h3>Add Staff Member</h3>
           <div class="form-grid">
@@ -377,7 +377,7 @@
             <p class="section-sub">Upload and organize school photos.</p>
           </div>
         </div>
-        <div class="section-header"><h3>Gallery Images</h3><span class="item-count" id="galleryCount">0 images</span></div>
+        <div class="section-header"><h3>Gallery Images</h3><div class="section-tools"><span class="item-count" id="galleryCount">0 images</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('gallery')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="gallery-grid" id="galleryGrid"></div>
         <div class="add-form"><h3>Add Image</h3>
           <div class="form-grid">
@@ -397,7 +397,7 @@
             <p class="section-sub">Track school events and activities.</p>
           </div>
         </div>
-        <div class="section-header"><h3>All Events</h3><span class="item-count" id="eventsCount">0 events</span></div>
+        <div class="section-header"><h3>All Events</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search events..." oninput="Admin.filterList('eventsList', this.value)"><span class="item-count" id="eventsCount">0 events</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('events')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="events-list" id="eventsList"></div>
         <div class="add-form"><h3>Add Event</h3>
           <div class="form-grid">
@@ -418,7 +418,7 @@
             <p class="section-sub">Manage feedback shown on the homepage.</p>
           </div>
         </div>
-        <div class="section-header"><h3>All Testimonials</h3><span class="item-count" id="testimonialsCount">0 testimonials</span></div>
+        <div class="section-header"><h3>All Testimonials</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search testimonials..." oninput="Admin.filterList('testimonialsGrid', this.value)"><span class="item-count" id="testimonialsCount">0 testimonials</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('testimonials')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="testimonials-grid" id="testimonialsGrid"></div>
         <div class="add-form"><h3>Add Testimonial</h3>
           <div class="form-grid">
@@ -469,6 +469,7 @@
             <div class="stat-card"><span class="stat-number" id="admissionsReviewed">0</span><span class="stat-label">Reviewed</span></div>
           </div>
           <div class="admissions-actions">
+            <input type="search" class="admin-search" placeholder="Search admissions..." oninput="Admin.filterList('admissionsList', this.value)">
             <button class="btn-primary" onclick="exportAdmissions()"><i class="fas fa-download"></i> Export CSV</button>
             <button class="btn-danger" onclick="clearAllAdmissions()"><i class="fas fa-trash"></i> Clear All</button>
           </div>
