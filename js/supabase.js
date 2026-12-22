@@ -45,7 +45,7 @@ const SPB_MONITOR = {
 const SUPABASE_MONITOR = SPB_MONITOR;
 
 const COLUMN_MAP = {
-  site_settings: 'schoolName,tagline,established,address,phone,email,logo,facebook,youtube,mapUrl',
+  site_settings: 'schoolName,tagline,established,address,phone,email,logo,facebook,youtube,mapUrl,adminUsername,adminPassword',
   about: 'history,vision,mission,values,principal_name,principal_message,principal_photo,general_block,technical_block',
   stats: 'students,teachers,staff,graduates,years',
   slides: 'id,title,subtitle,btn_text,btn_link,image_url,sort_order',

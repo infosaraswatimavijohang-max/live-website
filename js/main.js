@@ -606,6 +606,12 @@ var App = {
 
   renderTestimonials() { return DataStore.get('TESTIMONIALS').then(function (testimonials) {
     testimonials = testimonials || [];
+    if (!testimonials.length) {
+      try {
+        var local = JSON.parse(localStorage.getItem('sss_testimonials') || '[]');
+        if (Array.isArray(local) && local.length) testimonials = local;
+      } catch (e) {}
+    }
     var container = document.getElementById('testimonialsSlider');
     if (!container) return;
     function card(t) {

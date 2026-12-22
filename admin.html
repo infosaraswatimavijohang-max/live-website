@@ -33,52 +33,80 @@
 <div class="dashboard hidden" id="adminDashboard">
   <div class="top-bar">
     <div class="top-left">
-      <button class="menu-toggle" id="sidebarToggle" aria-label="Toggle sidebar"><i class="fas fa-bars"></i></button>
-      <h1>School Admin</h1>
+      <button class="menu-toggle" id="sidebarToggle" aria-label="Toggle sidebar" aria-controls="sidebar" aria-expanded="false"><i class="fas fa-bars"></i></button>
+      <div class="top-brand">
+        <img src="assets/images/School%20circular%20logo.webp" alt="" class="top-logo">
+        <div>
+          <h1>School Admin</h1>
+          <p class="top-sub">Shree Saraswati Secondary School</p>
+        </div>
+      </div>
     </div>
     <div class="top-right">
+      <a class="btn-toplink" href="index.html" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> <span>View Site</span></a>
       <span id="adminUser"><i class="fas fa-user-circle"></i> Admin</span>
-      <button class="btn-logout" onclick="Admin.logout()">Logout</button>
+      <button class="btn-logout" onclick="Admin.logout()"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></button>
     </div>
   </div>
 
   <div class="admin-container">
-    <nav class="sidebar" id="sidebar">
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+    <nav class="sidebar" id="sidebar" aria-label="Admin navigation">
+      <div class="sidebar-head">
+        <span class="sidebar-head-label">Management</span>
+      </div>
       <ul class="nav-menu">
-        <li class="nav-item active" data-section="dashboard"><a href="#dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</a></li>
-        <li class="nav-item" data-section="settings"><a href="#settings"><i class="fas fa-cog"></i> Settings</a></li>
-        <li class="nav-item" data-section="homepage"><a href="#homepage"><i class="fas fa-home"></i> Homepage CMS</a></li>
-        <li class="nav-item" data-section="slides"><a href="#slides"><i class="fas fa-images"></i> Hero Slides</a></li>
-        <li class="nav-item" data-section="about"><a href="#about"><i class="fas fa-info-circle"></i> About Section</a></li>
-        <li class="nav-item" data-section="stats"><a href="#stats"><i class="fas fa-chart-bar"></i> Stats</a></li>
-        <li class="nav-item" data-section="notices"><a href="#notices"><i class="fas fa-bullhorn"></i> Notices</a></li>
-        <li class="nav-item" data-section="programs"><a href="#programs"><i class="fas fa-book"></i> Programs</a></li>
-        <li class="nav-item" data-section="teachers"><a href="#teachers"><i class="fas fa-chalkboard-teacher"></i> Teachers</a></li>
-        <li class="nav-item" data-section="staff"><a href="#staff"><i class="fas fa-users"></i> Staff</a></li>
-        <li class="nav-item" data-section="gallery"><a href="#gallery"><i class="fas fa-camera"></i> Gallery</a></li>
-        <li class="nav-item" data-section="events"><a href="#events"><i class="fas fa-calendar-check"></i> Events</a></li>
-        <li class="nav-item" data-section="testimonials"><a href="#testimonials"><i class="fas fa-quote-right"></i> Testimonials</a></li>
-        <li class="nav-item" data-section="marquee"><a href="#marquee"><i class="fas fa-ticker"></i> Marquee</a></li>
-        <li class="nav-item" data-section="admissions"><a href="#admissions"><i class="fas fa-file-alt"></i> Admissions</a></li>
+        <li class="nav-item active" data-section="dashboard"><a href="#dashboard"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a></li>
+        <li class="nav-label">Website Content</li>
+        <li class="nav-item" data-section="homepage"><a href="#homepage"><i class="fas fa-home"></i> <span>Homepage CMS</span></a></li>
+        <li class="nav-item" data-section="slides"><a href="#slides"><i class="fas fa-images"></i> <span>Hero Slides</span></a></li>
+        <li class="nav-item" data-section="about"><a href="#about"><i class="fas fa-info-circle"></i> <span>About Section</span></a></li>
+        <li class="nav-item" data-section="stats"><a href="#stats"><i class="fas fa-chart-bar"></i> <span>Stats</span></a></li>
+        <li class="nav-item" data-section="notices"><a href="#notices"><i class="fas fa-bullhorn"></i> <span>Notices</span></a></li>
+        <li class="nav-item" data-section="programs"><a href="#programs"><i class="fas fa-book"></i> <span>Programs</span></a></li>
+        <li class="nav-label">People & Media</li>
+        <li class="nav-item" data-section="teachers"><a href="#teachers"><i class="fas fa-chalkboard-teacher"></i> <span>Teachers</span></a></li>
+        <li class="nav-item" data-section="staff"><a href="#staff"><i class="fas fa-users"></i> <span>Staff</span></a></li>
+        <li class="nav-item" data-section="gallery"><a href="#gallery"><i class="fas fa-camera"></i> <span>Gallery</span></a></li>
+        <li class="nav-item" data-section="events"><a href="#events"><i class="fas fa-calendar-check"></i> <span>Events</span></a></li>
+        <li class="nav-item" data-section="testimonials"><a href="#testimonials"><i class="fas fa-quote-right"></i> <span>Testimonials</span></a></li>
+        <li class="nav-label">System</li>
+        <li class="nav-item" data-section="marquee"><a href="#marquee"><i class="fas fa-scroll"></i> <span>Marquee</span></a></li>
+        <li class="nav-item" data-section="admissions"><a href="#admissions"><i class="fas fa-file-alt"></i> <span>Admissions</span></a></li>
+        <li class="nav-item" data-section="settings"><a href="#settings"><i class="fas fa-cog"></i> <span>Settings</span></a></li>
       </ul>
     </nav>
 
     <main class="main-content" id="mainContent">
+      <div class="content-head">
+        <div>
+          <p class="content-kicker">Admin Panel</p>
+          <h2 class="content-title" id="sectionTitle">Dashboard</h2>
+        </div>
+        <div class="content-head-actions">
+          <a class="btn-secondary btn-head" href="index.html" target="_blank" rel="noopener"><i class="fas fa-eye"></i> Preview site</a>
+        </div>
+      </div>
 
       <!-- ===== DASHBOARD ===== -->
       <section id="dashboard" class="admin-section active">
-        <h2><i class="fas fa-tachometer-alt"></i> Dashboard</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Overview</h3>
+            <p class="section-sub">Quick snapshot of your website content.</p>
+          </div>
+        </div>
         <div class="dashboard-cards" id="dashboardCards">
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-images"></i></div><div class="dash-info"><span class="dash-number" id="dashSlides">0</span><span class="dash-label">Hero Slides</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-bullhorn"></i></div><div class="dash-info"><span class="dash-number" id="dashNotices">0</span><span class="dash-label">Notices</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-book"></i></div><div class="dash-info"><span class="dash-number" id="dashPrograms">0</span><span class="dash-label">Programs</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-chalkboard-teacher"></i></div><div class="dash-info"><span class="dash-number" id="dashTeachers">0</span><span class="dash-label">Teachers</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-users"></i></div><div class="dash-info"><span class="dash-number" id="dashStaff">0</span><span class="dash-label">Staff</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-camera"></i></div><div class="dash-info"><span class="dash-number" id="dashGallery">0</span><span class="dash-label">Gallery Images</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-calendar-check"></i></div><div class="dash-info"><span class="dash-number" id="dashEvents">0</span><span class="dash-label">Events</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-quote-right"></i></div><div class="dash-info"><span class="dash-number" id="dashTestimonials">0</span><span class="dash-label">Testimonials</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-file-alt"></i></div><div class="dash-info"><span class="dash-number" id="dashAdmissions">0</span><span class="dash-label">Admissions</span></div></div>
-          <div class="dash-card"><div class="dash-icon"><i class="fas fa-user-plus"></i></div><div class="dash-info"><span class="dash-number" id="dashAdmissionForm">1</span><span class="dash-label">Admission Form</span></div></div>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('slides')"><div class="dash-icon"><i class="fas fa-images"></i></div><div class="dash-info"><span class="dash-number" id="dashSlides">0</span><span class="dash-label">Hero Slides</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('notices')"><div class="dash-icon"><i class="fas fa-bullhorn"></i></div><div class="dash-info"><span class="dash-number" id="dashNotices">0</span><span class="dash-label">Notices</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('programs')"><div class="dash-icon"><i class="fas fa-book"></i></div><div class="dash-info"><span class="dash-number" id="dashPrograms">0</span><span class="dash-label">Programs</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('teachers')"><div class="dash-icon"><i class="fas fa-chalkboard-teacher"></i></div><div class="dash-info"><span class="dash-number" id="dashTeachers">0</span><span class="dash-label">Teachers</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('staff')"><div class="dash-icon"><i class="fas fa-users"></i></div><div class="dash-info"><span class="dash-number" id="dashStaff">0</span><span class="dash-label">Staff</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('gallery')"><div class="dash-icon"><i class="fas fa-camera"></i></div><div class="dash-info"><span class="dash-number" id="dashGallery">0</span><span class="dash-label">Gallery Images</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('events')"><div class="dash-icon"><i class="fas fa-calendar-check"></i></div><div class="dash-info"><span class="dash-number" id="dashEvents">0</span><span class="dash-label">Events</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('testimonials')"><div class="dash-icon"><i class="fas fa-quote-right"></i></div><div class="dash-info"><span class="dash-number" id="dashTestimonials">0</span><span class="dash-label">Testimonials</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('admissions')"><div class="dash-icon"><i class="fas fa-file-alt"></i></div><div class="dash-info"><span class="dash-number" id="dashAdmissions">0</span><span class="dash-label">Admissions</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <div class="dash-card"><div class="dash-icon dash-icon-gold"><i class="fas fa-user-plus"></i></div><div class="dash-info"><span class="dash-number" id="dashAdmissionForm">1</span><span class="dash-label">Admission Form</span></div></div>
         </div>
         <div class="dash-actions">
           <h3>Quick Actions</h3>
@@ -95,7 +123,12 @@
 
       <!-- ===== SETTINGS ===== -->
       <section id="settings" class="admin-section">
-        <h2><i class="fas fa-cog"></i> School Settings</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">School Settings</h3>
+            <p class="section-sub">Core school info, contact details, and admin access.</p>
+          </div>
+        </div>
         <div class="section-content">
           <div class="form-grid">
             <div class="form-group"><label>School Name</label><input type="text" id="settingSchoolName"></div>
@@ -107,7 +140,8 @@
             <div class="form-group"><label>Facebook URL</label><input type="url" id="settingFacebook"></div>
             <div class="form-group"><label>YouTube URL</label><input type="url" id="settingYoutube"></div>
             <div class="form-group"><label>Map Embed URL</label><input type="url" id="settingMap"></div>
-            <div class="form-group"><label>Admin Password</label><input type="text" id="settingPassword" placeholder="Leave blank to keep current"></div>
+            <div class="form-group"><label>Admin Username</label><input type="text" id="settingAdminUsername" autocomplete="username"></div>
+            <div class="form-group"><label>Admin Password</label><input type="text" id="settingPassword" placeholder="Leave blank to keep current" autocomplete="off"></div>
             <div class="form-group" style="display:flex;align-items:center;gap:12px"><label style="margin:0">Enable Online Admissions</label><label class="switch"><input type="checkbox" id="settingAdmissionEnabled" checked><span class="slider"></span></label></div>
           </div>
           <div class="form-group"><label>School Logo</label><input type="file" id="settingLogo" accept="image/*" onchange="previewImage(this,'logoPreview')"><div id="logoPreview" class="image-preview"></div></div>
@@ -117,8 +151,12 @@
 
       <!-- ===== HOMEPAGE CMS ===== -->
       <section id="homepage" class="admin-section">
-        <h2><i class="fas fa-home"></i> Homepage CMS</h2>
-        <p class="hp-subtitle">Manage all sections of the index page. Each section can be toggled, edited, or reordered.</p>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Homepage CMS</h3>
+            <p class="section-sub">Show, hide, or jump to edit each section on the homepage.</p>
+          </div>
+        </div>
 
         <div class="hp-sections" id="hpSections">
           <!-- Hero Section -->
@@ -181,7 +219,12 @@
 
       <!-- ===== SLIDES ===== -->
       <section id="slides" class="admin-section">
-        <h2><i class="fas fa-images"></i> Hero Slides</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Hero Slides</h3>
+            <p class="section-sub">Manage homepage slideshow images and call-to-action buttons.</p>
+          </div>
+        </div>
         <div class="section-header"><h3>Current Slides</h3><span class="item-count" id="slidesCount">0 slides</span></div>
         <div class="slides-list" id="slidesList"></div>
         <div class="add-form"><h3>Add New Slide</h3>
@@ -199,7 +242,12 @@
 
       <!-- ===== ABOUT ===== -->
       <section id="about" class="admin-section">
-        <h2><i class="fas fa-info-circle"></i> About Section</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">About Section</h3>
+            <p class="section-sub">Update school history, vision, mission, and leadership message.</p>
+          </div>
+        </div>
         <div class="section-content">
           <div class="form-grid">
             <div class="form-group full-width"><label>School History</label><textarea id="aboutHistory" rows="3"></textarea></div>
@@ -218,7 +266,12 @@
 
       <!-- ===== STATS ===== -->
       <section id="stats" class="admin-section">
-        <h2><i class="fas fa-chart-bar"></i> Statistics</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Statistics</h3>
+            <p class="section-sub">Numbers shown in the homepage stats strip.</p>
+          </div>
+        </div>
         <div class="section-content">
           <div class="form-grid">
             <div class="form-group"><label>Students Enrolled</label><input type="number" id="statStudents"></div>
@@ -233,7 +286,12 @@
 
       <!-- ===== NOTICES ===== -->
       <section id="notices" class="admin-section">
-        <h2><i class="fas fa-bullhorn"></i> Notices</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Notices</h3>
+            <p class="section-sub">Publish and manage school announcements.</p>
+          </div>
+        </div>
         <div class="section-header"><h3>All Notices</h3><span class="item-count" id="noticesCount">0 notices</span></div>
         <div class="notices-list" id="noticesList"></div>
         <div class="add-form"><h3>Add Notice</h3>
@@ -250,7 +308,12 @@
 
       <!-- ===== PROGRAMS ===== -->
       <section id="programs" class="admin-section">
-        <h2><i class="fas fa-book"></i> Programs</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Programs</h3>
+            <p class="section-sub">Manage academic and technical programs shown on the website.</p>
+          </div>
+        </div>
         <div class="section-header"><h3>Academic Programs</h3><span class="item-count" id="programsCount">0 programs</span></div>
         <div class="programs-grid" id="programsGrid"></div>
         <div class="add-form"><h3>Add Program</h3>
@@ -264,7 +327,12 @@
 
       <!-- ===== TEACHERS ===== -->
       <section id="teachers" class="admin-section">
-        <h2><i class="fas fa-chalkboard-teacher"></i> Teachers</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Teachers</h3>
+            <p class="section-sub">Add and update teaching staff profiles.</p>
+          </div>
+        </div>
         <div class="section-header"><h3>All Teachers</h3><span class="item-count" id="teachersCount">0 teachers</span></div>
         <div class="items-grid" id="teachersGrid"></div>
         <div class="add-form"><h3>Add Teacher</h3>
@@ -282,7 +350,12 @@
 
       <!-- ===== STAFF ===== -->
       <section id="staff" class="admin-section">
-        <h2><i class="fas fa-users"></i> Staff</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Staff</h3>
+            <p class="section-sub">Manage non-teaching staff members.</p>
+          </div>
+        </div>
         <div class="section-header"><h3>All Staff</h3><span class="item-count" id="staffCount">0 staff</span></div>
         <div class="items-grid" id="staffGrid"></div>
         <div class="add-form"><h3>Add Staff Member</h3>
@@ -298,7 +371,12 @@
 
       <!-- ===== GALLERY ===== -->
       <section id="gallery" class="admin-section">
-        <h2><i class="fas fa-camera"></i> Gallery</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Gallery</h3>
+            <p class="section-sub">Upload and organize school photos.</p>
+          </div>
+        </div>
         <div class="section-header"><h3>Gallery Images</h3><span class="item-count" id="galleryCount">0 images</span></div>
         <div class="gallery-grid" id="galleryGrid"></div>
         <div class="add-form"><h3>Add Image</h3>
@@ -313,7 +391,12 @@
 
       <!-- ===== EVENTS ===== -->
       <section id="events" class="admin-section">
-        <h2><i class="fas fa-calendar-check"></i> Events</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Events</h3>
+            <p class="section-sub">Track school events and activities.</p>
+          </div>
+        </div>
         <div class="section-header"><h3>All Events</h3><span class="item-count" id="eventsCount">0 events</span></div>
         <div class="events-list" id="eventsList"></div>
         <div class="add-form"><h3>Add Event</h3>
@@ -329,7 +412,12 @@
 
       <!-- ===== TESTIMONIALS ===== -->
       <section id="testimonials" class="admin-section">
-        <h2><i class="fas fa-quote-right"></i> Testimonials</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Testimonials</h3>
+            <p class="section-sub">Manage feedback shown on the homepage.</p>
+          </div>
+        </div>
         <div class="section-header"><h3>All Testimonials</h3><span class="item-count" id="testimonialsCount">0 testimonials</span></div>
         <div class="testimonials-grid" id="testimonialsGrid"></div>
         <div class="add-form"><h3>Add Testimonial</h3>
@@ -345,7 +433,12 @@
 
       <!-- ===== MARQUEE ===== -->
       <section id="marquee" class="admin-section">
-        <h2><i class="fas fa-ticker"></i> Marquee</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Marquee</h3>
+            <p class="section-sub">Control the scrolling announcement strip on the homepage.</p>
+          </div>
+        </div>
         <div class="section-content">
           <div class="form-group" style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
             <label style="margin:0">Enable Marquee</label>
@@ -363,7 +456,12 @@
 
       <!-- ===== ADMISSIONS ===== -->
       <section id="admissions" class="admin-section">
-        <h2><i class="fas fa-file-alt"></i> Admissions</h2>
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Admissions</h3>
+            <p class="section-sub">Review and export admission applications.</p>
+          </div>
+        </div>
         <div class="admissions-header">
           <div class="admissions-stats" id="admissionsStats">
             <div class="stat-card"><span class="stat-number" id="admissionsTotal">0</span><span class="stat-label">Total</span></div>

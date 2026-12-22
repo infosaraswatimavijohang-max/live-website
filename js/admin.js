@@ -15,6 +15,10 @@ const Admin = {
       document.getElementById('adminDashboard').classList.remove('hidden');
       try { if (typeof seedData === 'function') await seedData(); } catch(e) { console.warn('seedData error:', e); }
       await this.loadAllData();
+      try {
+        var last = localStorage.getItem('sss_admin_last_section');
+        if (last && document.getElementById(last)) switchTab(last);
+      } catch (e) {}
     }
   },
 
@@ -29,10 +33,17 @@ const Admin = {
         sessionStorage.setItem('sss_admin_auth', 'true');
         document.getElementById('loginOverlay').classList.add('hidden');
         document.getElementById('adminDashboard').classList.remove('hidden');
+        try { if (typeof seedData === 'function') await seedData(); } catch(e) { console.warn('seedData error:', e); }
+        await this.loadAllData();
+        try {
+          var last = localStorage.getItem('sss_admin_last_section');
+          if (last && document.getElementById(last)) switchTab(last);
+        } catch (e) {}
         return true;
       }
     } catch (e) {
       console.error('Login error:', e);
+      showToast('Login failed. Check your connection.', 'error');
     }
     return false;
   },
@@ -47,20 +58,12 @@ const Admin = {
   },
 
   setupNavigation() {
-    document.querySelectorAll('.nav-item').forEach(function (item) {
+    var self = this;
+    document.querySelectorAll('.nav-item[data-section]').forEach(function (item) {
       item.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        var section = item.dataset.section;
-        document.querySelectorAll('.admin-section').forEach(function (s) { s.classList.remove('active'); });
-        var target = document.getElementById(section);
-        if (target) target.classList.add('active');
-        document.querySelectorAll('.nav-item').forEach(function (n) { n.classList.remove('active'); });
-        item.classList.add('active');
-        if (window.innerWidth < 769) {
-          var sidebar = document.getElementById('sidebar');
-          if (sidebar) sidebar.classList.remove('show');
-        }
+        switchTab(item.dataset.section);
       });
     });
     var loginForm = document.getElementById('loginForm');
@@ -73,6 +76,28 @@ const Admin = {
         if (!ok) document.getElementById('loginError').textContent = 'Invalid username or password';
       });
     }
+    var overlay = document.getElementById('sidebarOverlay');
+    if (overlay) overlay.addEventListener('click', function () { self.closeSidebar(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeModal();
+        self.closeSidebar();
+      }
+    });
+    var modal = document.getElementById('editModal');
+    if (modal) modal.addEventListener('click', function (e) {
+      if (e.target === modal) closeModal();
+    });
+  },
+
+  closeSidebar() {
+    var sidebar = document.getElementById('sidebar');
+    var overlay = document.getElementById('sidebarOverlay');
+    var btn = document.getElementById('sidebarToggle');
+    if (sidebar) sidebar.classList.remove('show');
+    if (overlay) overlay.classList.remove('show');
+    document.body.classList.remove('sidebar-open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
   },
 
   async loadAllData() {
@@ -89,8 +114,18 @@ const Admin = {
       this.loadEvents(),
       this.loadTestimonials(),
       this.loadMarquee(),
-      this.loadDashboard()
+      this.loadDashboard(),
+      this.loadHomepageVisibility()
     ]);
+  },
+
+  async loadHomepageVisibility() {
+    var v = await DataStore.get('HOMEPAGE_VISIBILITY') || {};
+    var map = { hero: 'hpHeroToggle', about: 'hpAboutToggle', stats: 'hpStatsToggle', notices: 'hpNoticesToggle', programs: 'hpProgramsToggle', teachers: 'hpTeachersToggle', staff: 'hpStaffToggle', gallery: 'hpGalleryToggle', events: 'hpEventsToggle', testimonials: 'hpTestimonialsToggle', admission: 'hpAdmissionToggle' };
+    Object.keys(map).forEach(function (key) {
+      var el = document.getElementById(map[key]);
+      if (el) el.checked = v[key] !== false;
+    });
   },
 
   async loadDashboard() {
@@ -132,6 +167,7 @@ const Admin = {
     setVal('settingFacebook', settings.facebook);
     setVal('settingYoutube', settings.youtube);
     setVal('settingMap', settings.mapUrl);
+    setVal('settingAdminUsername', settings.adminUsername || 'amitrazbanc');
     var admEnabled = document.getElementById('settingAdmissionEnabled');
     if (admEnabled) admEnabled.checked = settings.admissionEnabled !== false;
     if (settings.logo) {
@@ -154,7 +190,7 @@ const Admin = {
       facebook: document.getElementById('settingFacebook').value,
       youtube: document.getElementById('settingYoutube').value,
       mapUrl: document.getElementById('settingMap').value,
-      adminUsername: existing.adminUsername || 'amitrazbanc',
+      adminUsername: (document.getElementById('settingAdminUsername').value || '').trim() || existing.adminUsername || 'amitrazbanc',
       admissionEnabled: document.getElementById('settingAdmissionEnabled').checked
     };
     if (password) settings.adminPassword = password;
@@ -602,7 +638,7 @@ const Admin = {
     var fileInput = document.getElementById('testimonialPhoto');
     if (fileInput.files[0]) t.photo_url = await compressImage(fileInput.files[0]);
     await DataStore.push('TESTIMONIALS', t);
-    showToast('Testimonial added to Supabase!');
+    showToast('Testimonial saved!');
     this.loadTestimonials();
     clearForm(['testimonialName', 'testimonialDesignation', 'testimonialMessage', 'testimonialPhoto']);
   },
@@ -695,7 +731,14 @@ function clearForm(ids) {
 }
 
 function toggleSidebar() {
-  document.getElementById('sidebar').classList.toggle('show');
+  var sidebar = document.getElementById('sidebar');
+  var overlay = document.getElementById('sidebarOverlay');
+  var btn = document.getElementById('sidebarToggle');
+  var open = sidebar && !sidebar.classList.contains('show');
+  if (sidebar) sidebar.classList.toggle('show', open);
+  if (overlay) overlay.classList.toggle('show', open);
+  document.body.classList.toggle('sidebar-open', open);
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 
 function closeModal() {
@@ -706,6 +749,12 @@ document.addEventListener('DOMContentLoaded', function () {
   Admin.init();
   var toggleBtn = document.getElementById('sidebarToggle');
   if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
+  try {
+    var last = localStorage.getItem('sss_admin_last_section');
+    if (last && sessionStorage.getItem('sss_admin_auth') === 'true' && document.getElementById(last)) {
+      switchTab(last);
+    }
+  } catch (e) {}
 });
 
 function exportAdmissions() {
@@ -746,13 +795,17 @@ function switchTab(section) {
   document.querySelectorAll('.admin-section').forEach(function (s) { s.classList.remove('active'); });
   sectionEl.classList.add('active');
   document.querySelectorAll('.nav-item').forEach(function (n) { n.classList.remove('active'); });
-  var navItem = document.querySelector('[data-section="' + section + '"]');
+  var navItem = document.querySelector('.nav-item[data-section="' + section + '"]');
   if (navItem) navItem.classList.add('active');
+  var title = navItem ? navItem.textContent.trim() : section;
+  var crumb = document.getElementById('sectionTitle');
+  if (crumb) crumb.textContent = title;
+  document.title = title + ' - Admin | Shree Saraswati Secondary School';
   if (section === 'dashboard') Admin.loadDashboard();
   else if (section === 'admissions') Admin.loadAdmissions();
   else if (section === 'settings') Admin.loadSettings();
-  if (window.innerWidth < 769) {
-    var sidebar = document.getElementById('sidebar');
-    if (sidebar) sidebar.classList.remove('show');
-  }
+  else if (section === 'homepage') Admin.loadHomepageVisibility();
+  try { localStorage.setItem('sss_admin_last_section', section); } catch (e) {}
+  if (window.innerWidth < 769) Admin.closeSidebar();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }

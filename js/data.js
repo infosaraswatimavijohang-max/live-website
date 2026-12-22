@@ -59,6 +59,18 @@ const DataStore = {
 
     const cached = CacheManager.get(key);
     if (cached !== null && !opts.force) {
+      if (Array.isArray(cached) && cached.length === 0) {
+        const local = localStorage.getItem(this.PREFIX + key);
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              this._cache[key] = parsed;
+              return parsed;
+            }
+          } catch (e2) {}
+        }
+      }
       this._cache[key] = cached;
       return cached;
     }
@@ -78,6 +90,18 @@ const DataStore = {
         if (result) { result.items = typeof result.items === 'string' ? JSON.parse(result.items) : (result.items || []); delete result.id; }
       } else {
         result = data || [];
+      }
+      if (Array.isArray(result) && result.length === 0) {
+        const local = localStorage.getItem(this.PREFIX + key);
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              this._cache[key] = parsed;
+              return parsed;
+            }
+          } catch (e2) {}
+        }
       }
       this._cache[key] = result;
       CacheManager.set(key, result);
@@ -165,17 +189,20 @@ const DataStore = {
     try {
       const { data } = await supabase.insert(table, item);
       const inserted = data || item;
-      const arr = await this.get(key) || [];
-      if (Array.isArray(arr)) {
-        arr.push(inserted);
-        this._cache[key] = arr;
-      }
+      const base = Array.isArray(this._cache[key]) ? this._cache[key] : JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
+      const arr = Array.isArray(base) ? base.slice() : [];
+      if (!arr.find(function (x) { return String(x.id) === String(inserted.id); })) arr.push(inserted);
+      localStorage.setItem(this.PREFIX + key, JSON.stringify(arr));
+      this._cache[key] = arr;
+      CacheManager.set(key, arr);
       return inserted;
     } catch (e) {
       console.warn('Supabase push fallback for ' + key, e);
       const arr = JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
       arr.push(item);
       localStorage.setItem(this.PREFIX + key, JSON.stringify(arr));
+      this._cache[key] = arr;
+      CacheManager.set(key, arr);
       return item;
     }
   },
@@ -196,14 +223,14 @@ const DataStore = {
     CacheManager.invalidate(key);
     try {
       await supabase.update(table, id, newData);
-      const arr = await this.get(key) || [];
-      if (Array.isArray(arr)) {
-        const idx = arr.findIndex(item => String(item.id) === String(id));
-        if (idx !== -1) {
-          arr[idx] = { ...arr[idx], ...newData };
-          this._cache[key] = arr;
-        }
+      const arr = JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
+      const idx = arr.findIndex(item => String(item.id) === String(id));
+      if (idx !== -1) {
+        arr[idx] = { ...arr[idx], ...newData, updatedAt: new Date().toISOString() };
       }
+      localStorage.setItem(this.PREFIX + key, JSON.stringify(arr));
+      this._cache[key] = arr;
+      CacheManager.set(key, arr);
     } catch (e) {
       console.warn('Supabase update fallback for ' + key, e);
       const arr = JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
@@ -211,16 +238,17 @@ const DataStore = {
       if (idx !== -1) {
         arr[idx] = { ...arr[idx], ...newData, updatedAt: new Date().toISOString() };
         localStorage.setItem(this.PREFIX + key, JSON.stringify(arr));
+        this._cache[key] = arr;
       }
     }
   },
 
   async delete(key, id) {
     if (this.LOCAL_ONLY_KEYS[key]) {
-      const arr = JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
-      const filtered = arr.filter(item => String(item.id) !== String(id));
-      localStorage.setItem(this.PREFIX + key, JSON.stringify(filtered));
-      this._cache[key] = filtered;
+      let arr = JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
+      arr = arr.filter(item => String(item.id) !== String(id));
+      localStorage.setItem(this.PREFIX + key, JSON.stringify(arr));
+      this._cache[key] = arr;
       CacheManager.invalidate(key);
       return;
     }
@@ -228,15 +256,17 @@ const DataStore = {
     CacheManager.invalidate(key);
     try {
       await supabase.delete(table, id);
-      const arr = await this.get(key) || [];
-      if (Array.isArray(arr)) {
-        this._cache[key] = arr.filter(item => String(item.id) !== String(id));
-      }
+      let arr = JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
+      arr = arr.filter(item => String(item.id) !== String(id));
+      localStorage.setItem(this.PREFIX + key, JSON.stringify(arr));
+      this._cache[key] = arr;
+      CacheManager.set(key, arr);
     } catch (e) {
       console.warn('Supabase delete fallback for ' + key, e);
-      const arr = JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
-      const filtered = arr.filter(item => String(item.id) !== String(id));
-      localStorage.setItem(this.PREFIX + key, JSON.stringify(filtered));
+      let arr = JSON.parse(localStorage.getItem(this.PREFIX + key) || '[]');
+      arr = arr.filter(item => String(item.id) !== String(id));
+      localStorage.setItem(this.PREFIX + key, JSON.stringify(arr));
+      this._cache[key] = arr;
     }
   },
 
