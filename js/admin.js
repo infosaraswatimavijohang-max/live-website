@@ -19,6 +19,7 @@ const Admin = {
   _settings: null,
 
   async init() {
+    if (typeof PasswordReset !== 'undefined') PasswordReset.init({ mode: 'admin' });
     await this.checkLogin();
     this.setupNavigation();
   },
@@ -40,10 +41,9 @@ const Admin = {
 
   async login(username, password) {
     try {
-      const { data } = await supabase.select('site_settings', { limit: 1, select: 'adminUsername,adminPassword' });
-      const settings = data && data.length ? data[0] : {};
-      const storedUser = settings.adminUsername || 'amitrazbanc';
-      const storedPass = settings.adminPassword || 'school1122@';
+      var settings = await DataStore.get('SETTINGS') || {};
+      var storedUser = settings.adminUsername || 'amitrazbanc';
+      var storedPass = settings.adminPassword || 'school1122@';
       if (username === storedUser && password === storedPass) {
         this.isLoggedIn = true;
         sessionStorage.setItem('sss_admin_auth', 'true');
@@ -56,6 +56,26 @@ const Admin = {
           if (last && document.getElementById(last)) switchTab(last);
         } catch (e) {}
         return true;
+      }
+      // Fallback: if cached/local settings were stale, re-check live DB once
+      var live = await supabase.select('site_settings', { limit: 1, select: 'adminUsername,adminPassword' });
+      if (live && !live.error && live.data && live.data.length) {
+        var fresh = live.data[0] || {};
+        var freshUser = fresh.adminUsername || 'amitrazbanc';
+        var freshPass = fresh.adminPassword || 'school1122@';
+        if (username === freshUser && password === freshPass) {
+          this.isLoggedIn = true;
+          sessionStorage.setItem('sss_admin_auth', 'true');
+          document.getElementById('loginOverlay').classList.add('hidden');
+          document.getElementById('adminDashboard').classList.remove('hidden');
+          try { if (typeof seedData === 'function') await seedData(); } catch(e) { console.warn('seedData error:', e); }
+          await this.loadAllData();
+          try {
+            var last = localStorage.getItem('sss_admin_last_section');
+            if (last && document.getElementById(last)) switchTab(last);
+          } catch (e) {}
+          return true;
+        }
       }
     } catch (e) {
       console.error('Login error:', e);

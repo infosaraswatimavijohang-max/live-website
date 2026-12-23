@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <script src="js/exam_helper.js"></script>
 <script src="js/bs_calendar.js"></script>
+<script src="js/password_reset.js"></script>
 <style>
 @font-face { font-family: 'system'; }
 :root{
@@ -211,6 +212,8 @@ input,select{font-family:var(--font-body);}
 .btn-primary:hover{background:var(--navy);transform:translateY(-1px);}
 .btn-primary:active{transform:translateY(0);}
 .login-error{color:var(--red);font-size:12.5px;margin-top:10px;min-height:16px;}
+.forgot-link{display:block;width:100%;margin:10px 0 0;padding:0;border:none;background:none;color:var(--navy-mid,#2a3f7c);font-size:12.5px;font-weight:600;text-align:center;cursor:pointer;text-decoration:underline;text-underline-offset:3px;}
+.forgot-link:hover{color:var(--gold);}
 .login-footnote{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink-soft);line-height:1.6;}
 
 /* ---------- loading slider (progress bar + elapsed timer) ---------- */
@@ -1118,6 +1121,7 @@ select#exam-select, select.big-select{padding:9px 12px;border:1.5px solid var(--
         <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
       </div>
       <button class="btn-primary" id="login-btn" onclick="handleLogin()">Sign In</button>
+      <button type="button" class="forgot-link" id="forgot-password-btn" onclick="PasswordReset.open()">Forgot password? Reset via email OTP</button>
       <div class="loader-slider" id="login-loader"></div>
       <div class="login-error" id="login-error"></div>
 
@@ -1992,20 +1996,10 @@ async function syncFromRelationalTables(showToast){
       roll: s.school_roll_no || s.student_id || String(s.serial_no || ''),
       classId,
       photo: old.photo || null, // hydrated below for records missing a cached photo
-      // IMPORTANT: prefer the LOCAL/session value over whatever this table
-      // fetch found. This fetch can take a while and isn't awaited by
-      // login (see handleLogin's note above), so it's possible for
-      // someone to change their password *while* an older fetch is still
-      // in flight. If we let the live value win, that stale fetch — once
-      // it finally resolves — would silently overwrite the just-changed
-      // password back to the old one (here, and again a few lines down
-      // when this function persists STRUCT/AUTH back to the kv cache),
-      // meaning the OLD password would keep working. Preferring `old`
-      // (this session's current in-memory value) avoids that; it only
-      // falls back to the freshly-fetched value the first time a record
-      // has no credentials yet.
-      username: old.username || s.username || null,
-      password: old.password || s.password || null,
+      username: s.username || old.username || null,
+      password: (s.password && !(old.password && old.password !== s.password && old.previousPassword === s.password))
+        ? s.password
+        : (old.password || s.password || null),
       mustChangePassword: typeof old.mustChangePassword === 'boolean' ? old.mustChangePassword : true,
       previousPassword: old.previousPassword || null,
       dob: s.dob || old.dob || '',
@@ -2024,11 +2018,8 @@ async function syncFromRelationalTables(showToast){
     return {
       id: t.id,
       name: t.full_name,
-      // Same reasoning as STRUCT.students above: local/session value wins
-      // over a possibly-stale live-table fetch, so an in-flight background
-      // sync can never revert a password just changed via Change Password.
-      username: old.username || t.username || null,
-      password: old.password || t.password || null,
+      username: t.username || old.username || null,
+      password: t.password || old.password || null,
       mustChangePassword: typeof old.mustChangePassword === 'boolean' ? old.mustChangePassword : true,
       previousPassword: old.previousPassword || null,
       photo: old.photo || null, // hydrated below for records missing a cached photo
@@ -2266,8 +2257,23 @@ async function loadAll(){
   ]);
   AUTH = authVal;
   if(!AUTH){
-    AUTH = { admin:{username:'admin', password:'admin123'}, teachers:[] };
-    await persistAuth();
+    let readFailed = false;
+    try {
+      const probe = await supabaseClient.from(KV_TABLE).select('value').eq('key','auth').maybeSingle();
+      if (probe && !probe.error && probe.data && probe.data.value) {
+        AUTH = probe.data.value;
+        _kvCache['auth'] = AUTH;
+      } else if (probe && !probe.error) {
+        AUTH = { admin:{username:'admin', password:'admin123'}, teachers:[] };
+        await persistAuth();
+      } else {
+        readFailed = true;
+      }
+    } catch (_) {
+      readFailed = true;
+    }
+    if(!AUTH) AUTH = _kvCache['auth'] || { admin:{username:'admin', password:'admin123'}, teachers:[] };
+    if(readFailed) console.warn('Auth read failed; using in-memory fallback without overwriting DB.');
   }
   STRUCT = structVal || { classes:[], subjects:[], students:[] };
   PERMS = permsVal || [];
@@ -2386,37 +2392,53 @@ async function handleLogin(){
     hideLoaderBar('login-loader');
   }
 
-  if(u === AUTH.admin.username && p === AUTH.admin.password){
-    SESSION = { role:'admin', name:'Administrator', username:u };
-    enterApp();
-    return;
-  }
-  const teacher = AUTH.teachers.find(t => t.username === u.toLowerCase());
-  if(teacher){
-    if(teacher.password === p){
-      SESSION = { role:'teacher', teacherId:teacher.id, name:teacher.name, username:u };
+  async function tryLogin(){
+    if(u === AUTH.admin.username && p === AUTH.admin.password){
+      SESSION = { role:'admin', name:'Administrator', username:u };
       enterApp();
-      if(teacher.mustChangePassword) setTimeout(openChangePasswordModal, 150);
-      return;
+      return true;
     }
-    errEl.textContent = 'Incorrect password. If you changed your password recently, make sure you\'re using the new one — not an old password.';
-    return;
-  }
-  const student = STRUCT.students.find(s => s.username === u.toLowerCase());
-  if(student){
-    if(student.password === p){
-      SESSION = { role:'student', studentId:student.id, name:student.name, username:student.username };
-      enterApp();
-      if(student.mustChangePassword) setTimeout(openChangePasswordModal, 150);
-      return;
+    const teacher = AUTH.teachers.find(t => (t.username||'').toLowerCase() === u.toLowerCase());
+    if(teacher){
+      if(teacher.password === p){
+        SESSION = { role:'teacher', teacherId:teacher.id, name:teacher.name, username:u };
+        enterApp();
+        if(teacher.mustChangePassword) setTimeout(openChangePasswordModal, 150);
+        return true;
+      }
+      errEl.textContent = 'Incorrect password. If you changed your password recently, make sure you\'re using the new one - not an old password.';
+      return 'wrong-password';
     }
-    errEl.textContent = 'Incorrect password. If you changed your password recently, make sure you\'re using the new one — not an old password.';
-    return;
+    const student = STRUCT.students.find(s => (s.username||'').toLowerCase() === u.toLowerCase());
+    if(student){
+      if(student.password === p){
+        SESSION = { role:'student', studentId:student.id, name:student.name, username:student.username };
+        enterApp();
+        if(student.mustChangePassword) setTimeout(openChangePasswordModal, 150);
+        return true;
+      }
+      errEl.textContent = 'Incorrect password. If you changed your password recently, make sure you\'re using the new one - not an old password.';
+      return 'wrong-password';
+    }
+    if(u === AUTH.admin.username){
+      errEl.textContent = 'Incorrect password. If you changed your password recently, make sure you\'re using the new one - not an old password.';
+      return 'wrong-password';
+    }
+    return false;
   }
-  if(u === AUTH.admin.username){
-    errEl.textContent = 'Incorrect password. If you changed your password recently, make sure you\'re using the new one — not an old password.';
-    return;
+
+  let result = await tryLogin();
+  if(result === true) return;
+  if(result === false || result === 'wrong-password'){
+    try{
+      if(BACKGROUND_SYNC_PROMISE) await BACKGROUND_SYNC_PROMISE;
+      else await syncFromRelationalTables(false);
+    }catch(e){ console.error('login refresh sync failed', e); }
+    errEl.textContent = '';
+    result = await tryLogin();
+    if(result === true) return;
   }
+  if(result === 'wrong-password') return;
   errEl.textContent = 'Incorrect username or password.';
 }
 function handleLogout(){
@@ -9095,6 +9117,24 @@ window.printFilteredSized = printFilteredSized;
   document.querySelectorAll('img[src="LOGO_PLACEHOLDER"]').forEach(img => img.src = LOGO_DATA);
   INITIAL_LOAD_PROMISE = loadAll();
   await INITIAL_LOAD_PROMISE;
+  if(typeof PasswordReset !== 'undefined') PasswordReset.init({
+    mode: 'portal',
+    onPasswordChanged: async function(account, next, email){
+      if(account.role === 'teacher'){
+        const t = (AUTH.teachers||[]).find(x => String(x.id) === String(account.id));
+        if(t){ t.previousPassword = t.password; t.password = next; t.recoveryEmail = email; }
+        await persistAuth();
+      } else if(account.role === 'student'){
+        const s = (STRUCT.students||[]).find(x => String(x.id) === String(account.id));
+        if(s){ s.previousPassword = s.password; s.password = next; s.recoveryEmail = email; }
+        await persistStructure();
+      }
+      const uEl = document.getElementById('login-username');
+      const pEl = document.getElementById('login-password');
+      if(uEl && !uEl.value) uEl.value = account.username || '';
+      if(pEl) pEl.value = '';
+    }
+  });
   document.getElementById('login-password').addEventListener('keydown', e=>{ if(e.key==='Enter') handleLogin(); });
 })();
 </script>

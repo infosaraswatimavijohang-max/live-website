@@ -49,6 +49,8 @@ body { font-family: 'Noto Serif', serif; background: var(--bg); color: var(--tex
 }
 .btn-primary:hover { background: var(--primary-light); transform: translateY(-1px); }
 .error-msg { color: var(--danger); font-size: 0.8rem; margin-top: 10px; }
+.forgot-link { display:block; width:100%; margin-top:12px; padding:0; border:none; background:none; color:var(--primary); font-size:0.82rem; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:3px; font-family:inherit; }
+.forgot-link:hover { color:var(--primary-light); }
 
 /* Dashboard */
 .dashboard.hidden { display: none; }
