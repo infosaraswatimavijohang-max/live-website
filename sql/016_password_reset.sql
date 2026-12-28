@@ -2,6 +2,12 @@ alter table public.site_settings add column if not exists "adminRecoveryEmail" t
 alter table public.students add column if not exists recovery_email text;
 alter table public.teachers add column if not exists recovery_email text;
 
+-- Bind the admin account to the school's contact email if no dedicated
+-- recovery address has been set yet, so OTP resets go to a known address.
+update public.site_settings
+   set "adminRecoveryEmail" = email
+ where "adminRecoveryEmail" is null and nullif(email, '') is not null;
+
 do $$
 declare t text;
 begin

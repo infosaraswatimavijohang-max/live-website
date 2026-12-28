@@ -40,41 +40,33 @@ const Admin = {
   },
 
   async login(username, password) {
+    var signIn = async function () {
+      this.isLoggedIn = true;
+      sessionStorage.setItem('sss_admin_auth', 'true');
+      document.getElementById('loginOverlay').classList.add('hidden');
+      document.getElementById('adminDashboard').classList.remove('hidden');
+      try { if (typeof seedData === 'function') await seedData(); } catch(e) { console.warn('seedData error:', e); }
+      await this.loadAllData();
+      try {
+        var last = localStorage.getItem('sss_admin_last_section');
+        if (last && document.getElementById(last)) switchTab(last);
+      } catch (e) {}
+      return true;
+    }.bind(this);
     try {
-      var settings = await DataStore.get('SETTINGS') || {};
-      var storedUser = settings.adminUsername || 'amitrazbanc';
-      var storedPass = settings.adminPassword || 'school1122@';
-      if (username === storedUser && password === storedPass) {
-        this.isLoggedIn = true;
-        sessionStorage.setItem('sss_admin_auth', 'true');
-        document.getElementById('loginOverlay').classList.add('hidden');
-        document.getElementById('adminDashboard').classList.remove('hidden');
-        try { if (typeof seedData === 'function') await seedData(); } catch(e) { console.warn('seedData error:', e); }
-        await this.loadAllData();
-        try {
-          var last = localStorage.getItem('sss_admin_last_section');
-          if (last && document.getElementById(last)) switchTab(last);
-        } catch (e) {}
-        return true;
-      }
-      // Fallback: if cached/local settings were stale, re-check live DB once
+      // Live settings first: a password changed via email OTP (or another
+      // browser) must work immediately even when this browser has cached
+      // site_settings from an earlier login.
       var live = await supabase.select('site_settings', { limit: 1, select: 'adminUsername,adminPassword' });
       if (live && !live.error && live.data && live.data.length) {
         var fresh = live.data[0] || {};
-        var freshUser = fresh.adminUsername || 'amitrazbanc';
-        var freshPass = fresh.adminPassword || 'school1122@';
-        if (username === freshUser && password === freshPass) {
-          this.isLoggedIn = true;
-          sessionStorage.setItem('sss_admin_auth', 'true');
-          document.getElementById('loginOverlay').classList.add('hidden');
-          document.getElementById('adminDashboard').classList.remove('hidden');
-          try { if (typeof seedData === 'function') await seedData(); } catch(e) { console.warn('seedData error:', e); }
-          await this.loadAllData();
-          try {
-            var last = localStorage.getItem('sss_admin_last_section');
-            if (last && document.getElementById(last)) switchTab(last);
-          } catch (e) {}
-          return true;
+        if (username === (fresh.adminUsername || 'amitrazbanc') && password === (fresh.adminPassword || 'school1122@')) {
+          return await signIn();
+        }
+      } else {
+        var settings = await DataStore.get('SETTINGS') || {};
+        if (username === (settings.adminUsername || 'amitrazbanc') && password === (settings.adminPassword || 'school1122@')) {
+          return await signIn();
         }
       }
     } catch (e) {
@@ -217,6 +209,16 @@ const Admin = {
     setVal('settingYoutube', settings.youtube);
     setVal('settingMap', settings.mapUrl);
     setVal('settingAdminUsername', settings.adminUsername || 'amitrazbanc');
+    setVal('settingAdminRecoveryEmail', settings.adminRecoveryEmail || settings.email || '');
+    // adminRecoveryEmail is not in COLUMN_MAP (kept out so pre-016 databases
+    // still load SETTINGS), so read it directly when available.
+    try {
+      var rec = await supabase.select('site_settings', { limit: 1, select: 'adminRecoveryEmail' });
+      if (rec && !rec.error && rec.data && rec.data.length && rec.data[0].adminRecoveryEmail) {
+        this._settings = Object.assign({}, this._settings || {}, { adminRecoveryEmail: rec.data[0].adminRecoveryEmail });
+        setVal('settingAdminRecoveryEmail', rec.data[0].adminRecoveryEmail);
+      }
+    } catch (e) {}
     var admEnabled = document.getElementById('settingAdmissionEnabled');
     if (admEnabled) admEnabled.checked = settings.admissionEnabled !== false;
     if (settings.logo) {
@@ -253,7 +255,14 @@ const Admin = {
     } else {
       settings.logo = existing.logo || '';
     }
+    var recoveryEmail = ((document.getElementById('settingAdminRecoveryEmail') || {}).value || '').trim();
     await DataStore.set('SETTINGS', settings);
+    try {
+      await supabase.update('site_settings', 1, { adminRecoveryEmail: recoveryEmail || null });
+      settings.adminRecoveryEmail = recoveryEmail || null;
+    } catch (e) {
+      console.warn('Could not save adminRecoveryEmail (run sql/016_password_reset.sql):', e);
+    }
     showToast('Settings saved to Supabase!');
     this._settings = settings;
     this.loadSettings();

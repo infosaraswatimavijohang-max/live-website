@@ -57,7 +57,9 @@ supabase.js → cache.js → data.js → [bs_calendar.js] → main.js (or admin.
 - **Exception** `notices.html` (131-167): loads only `supabase.js + cache.js + data.js` (131-133),
   then one inline IIFE (134-167) that consumes the `bsDateFromAd` / `MONTH_ORDER` / `ANNUAL_PLAN` /
   `DataStore` globals directly. It does **not** load `main.js`, so `App.*` is unavailable there.
-- `Login_portal.html` (13-16): CDN supabase-js v2 + `js/exam_helper.js` + `js/bs_calendar.js`.
+- `Login_portal.html` (13-17): CDN supabase-js v2 + `js/exam_helper.js` + `js/bs_calendar.js` + `js/password_reset.js`.
+- `admin.html`: `js/password_reset.js` loads **after** `js/admin.js` at the end of `<body>`;
+  `Admin.init()` calls `PasswordReset.init({ mode: 'admin' })` on `window.onload`, so load order is safe.
 
 ## Data architecture
 
@@ -210,10 +212,50 @@ have been applied; a missing one degrades features rather than breaking pages.
 | `sql/011_subject_credit_hours.sql` | `subjects.credit_hour numeric DEFAULT 1` |
 | `sql/012_multi_category_discounts.sql` | Drops `student_discounts` `UNIQUE(student_id, academic_year)` |
 | `sql/013_discount_months.sql` | `student_discounts.discount_months text DEFAULT 'all'` |
+| `sql/014_admin_credentials.sql` | `site_settings` table + admin credentials + `public_all` RLS |
+| `sql/015_testimonials_table.sql` | `testimonials` table + `public_all` RLS |
+| `sql/016_password_reset.sql` | `site_settings.adminRecoveryEmail`, `students/teachers.recovery_email`, `public_all` RLS, admin recovery-email backfill |
 
 `sql/007_gallery_storage.sql` is superseded and only needed for admin gallery storage.
 `sql/student_photo_updates.sql` and `sql/teacher_photo_updates.sql` (~12 MB) are one-time data
 migrations, not schema.
+
+## Email OTP password reset (`js/password_reset.js`)
+
+Shared by `admin.html` (`mode: 'admin'`) and `Login_portal.html` (`mode: 'portal'`).
+Supabase Auth is used **only as an email-verification channel**; passwords stay in
+`site_settings.adminPassword`, `teachers.password`, `students.password`, and the portal's
+`exam_portal_kv` `auth`/`structure` blobs. Therefore `savePassword()` updates:
+1. the relational table (`site_settings` for admin, `teachers`/`students` otherwise),
+2. both `exam_portal_kv` blobs (`updateKvPassword()`, photo-free, so resets on `admin.html`
+   also take effect on the portal immediately),
+3. `DataStore`/`CacheManager` `SETTINGS` cache invalidation (admin),
+4. the portal's in-memory `AUTH`/`STRUCT` via `onPasswordChanged`, which also restarts
+   `BACKGROUND_SYNC_PROMISE` so a stale in-flight sync cannot restore old credentials.
+
+Identity rules: a registered recovery email (`site_settings.adminRecoveryEmail || email`,
+`teachers.recovery_email || email`, `students.recovery_email`) must match exactly. Accounts
+with **no** recovery email must enter their current password to bind one — otherwise knowing
+only a username would allow account takeover. Admin can edit `adminRecoveryEmail` under
+Settings → "Password Reset Email"; the backfill in `sql/016_password_reset.sql` binds it to
+the school contact email. Reset password clears `mustChangePassword`/`previousPassword` in
+the kv blobs so login doesn't immediately force another change.
+
+Both email formats are supported: 6-digit OTP (`/auth/v1/verify` with `email`+`token`+
+`type:'email'`) and verification links (`?token_hash`+`type`, or `#access_token` via
+`/auth/v1/user`). `handleMagicLink()` derives the account from the verified email, so links
+work across devices/browsers with **no** `sessionStorage` pending state, and `init()` awaits
+it before stripping `?reset=1`. `email_redirect_to` is sent only for http(s) origins (set
+`window.PASSWORD_RESET_REDIRECT_URL` to override) and retried without it if Supabase rejects
+the URL. `Pending` state lives in `sessionStorage` (`sss_pw_reset_pending`, 60 min).
+
+Supabase dashboard requirements (cannot be set from this repo):
+- Auth → URL Configuration → Redirect URLs must allow `.../Login_portal.html?reset=1` and
+  `.../admin.html?reset=1` for link-based resets.
+- Email templates (Magic Link / OTP and Confirm sign up) should include `{{ .Token }}` to
+  deliver a 6-digit code; otherwise the email contains only a link.
+- Supabase's built-in email sending is rate limited (~2-4/hour on free projects, HTTP 429
+  `over_email_send_rate_limit`). Configure a custom SMTP provider for production use.
 
 ## Exam Portal (`Login_portal.html`)
 

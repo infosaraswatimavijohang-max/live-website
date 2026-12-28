@@ -2393,7 +2393,7 @@ async function handleLogin(){
   }
 
   async function tryLogin(){
-    if(u === AUTH.admin.username && p === AUTH.admin.password){
+    if(String(AUTH.admin.username||'').toLowerCase() === u.toLowerCase() && p === AUTH.admin.password){
       SESSION = { role:'admin', name:'Administrator', username:u };
       enterApp();
       return true;
@@ -2420,7 +2420,7 @@ async function handleLogin(){
       errEl.textContent = 'Incorrect password. If you changed your password recently, make sure you\'re using the new one - not an old password.';
       return 'wrong-password';
     }
-    if(u === AUTH.admin.username){
+    if(String(AUTH.admin.username||'').toLowerCase() === u.toLowerCase()){
       errEl.textContent = 'Incorrect password. If you changed your password recently, make sure you\'re using the new one - not an old password.';
       return 'wrong-password';
     }
@@ -9120,19 +9120,29 @@ window.printFilteredSized = printFilteredSized;
   if(typeof PasswordReset !== 'undefined') PasswordReset.init({
     mode: 'portal',
     onPasswordChanged: async function(account, next, email){
-      if(account.role === 'teacher'){
+      if(account.role === 'admin'){
+        if(AUTH.admin && String(AUTH.admin.username||'').toLowerCase() === String(account.username||'').toLowerCase()){
+          AUTH.admin.password = next;
+          await persistAuth();
+        }
+      } else if(account.role === 'teacher'){
         const t = (AUTH.teachers||[]).find(x => String(x.id) === String(account.id));
-        if(t){ t.previousPassword = t.password; t.password = next; t.recoveryEmail = email; }
+        if(t){ t.previousPassword = null; t.mustChangePassword = false; t.password = next; t.recoveryEmail = email; }
         await persistAuth();
       } else if(account.role === 'student'){
         const s = (STRUCT.students||[]).find(x => String(x.id) === String(account.id));
-        if(s){ s.previousPassword = s.password; s.password = next; s.recoveryEmail = email; }
+        if(s){ s.previousPassword = null; s.mustChangePassword = false; s.password = next; s.recoveryEmail = email; }
         await persistStructure();
       }
+      // Replace any in-flight sync that started with the old credentials so a
+      // failed login cannot retry against a stale snapshot of AUTH/STRUCT.
+      BACKGROUND_SYNC_PROMISE = syncFromRelationalTables(false).catch(e=>console.error('post-reset sync failed', e));
       const uEl = document.getElementById('login-username');
       const pEl = document.getElementById('login-password');
+      const err = document.getElementById('login-error');
       if(uEl && !uEl.value) uEl.value = account.username || '';
       if(pEl) pEl.value = '';
+      if(err) err.textContent = '';
     }
   });
   document.getElementById('login-password').addEventListener('keydown', e=>{ if(e.key==='Enter') handleLogin(); });
