@@ -223,31 +223,52 @@ migrations, not schema.
 ## Email OTP password reset (`js/password_reset.js`)
 
 Shared by `admin.html` (`mode: 'admin'`) and `Login_portal.html` (`mode: 'portal'`).
-Supabase Auth is used **only as an email-verification channel**; passwords stay in
-`site_settings.adminPassword`, `teachers.password`, `students.password`, and the portal's
-`exam_portal_kv` `auth`/`structure` blobs. Therefore `savePassword()` updates:
+Two-step UI:
+1. **Email step** (`step: 'email'`): asks for **email address** (username optional,
+   prefilled from `#login-username`/`#username` when not an email) and sends the OTP
+   via `/auth/v1/otp` to that exact email.
+2. **OTP + Reset Password popup** (`step: 'reset'`): one modal containing the six
+   `.pr-otp` digit boxes (auto-advance, backspace, paste, `autocomplete="one-time-code"`)
+   **together with** the new/confirm password fields, strength meter and eye toggles.
+   `savePassword()` handles both this step and the link-only `'newpassword'` step:
+   it validates the new password **before** verifying the OTP (so password typos
+   never burn a single-use OTP), verifies `/auth/v1/verify` (`type` tried in order
+   `email` → `magiclink` → `signup`), then persists. On `'done'` it prefills the
+   login username and focuses the login password field.
+
+Supabase Auth is used as the email-verification channel (and its Auth user password is
+also synced best-effort via `PUT /auth/v1/user` with the OTP session `access_token`);
+app passwords live in `site_settings.adminPassword`, `teachers.password`,
+`students.password` and the portal's `exam_portal_kv` `auth`/`structure` blobs.
+`patchRelationalPassword()` uses `Prefer: return=representation` and asserts a row came
+back (a `return=minimal` PATCH silently matching 0 rows must not count as success).
+`savePassword()` updates:
 1. the relational table (`site_settings` for admin, `teachers`/`students` otherwise),
 2. both `exam_portal_kv` blobs (`updateKvPassword()`, photo-free, so resets on `admin.html`
    also take effect on the portal immediately),
-3. `DataStore`/`CacheManager` `SETTINGS` cache invalidation (admin),
-4. the portal's in-memory `AUTH`/`STRUCT` via `onPasswordChanged`, which also restarts
+3. Supabase Auth user's password via `PUT /auth/v1/user` (best-effort; Supabase Auth
+   requires ≥6 chars while app passwords allow ≥4, so failures there are non-fatal),
+4. `DataStore`/`Admin._settings`/`CacheManager` `SETTINGS` cache updates (admin),
+5. the portal's in-memory `AUTH`/`STRUCT` via `onPasswordChanged`, which also restarts
    `BACKGROUND_SYNC_PROMISE` so a stale in-flight sync cannot restore old credentials.
 
-Identity rules: a registered recovery email (`site_settings.adminRecoveryEmail || email`,
-`teachers.recovery_email || email`, `students.recovery_email`) must match exactly. Accounts
-with **no** recovery email must enter their current password to bind one — otherwise knowing
-only a username would allow account takeover. Admin can edit `adminRecoveryEmail` under
-Settings → "Password Reset Email"; the backfill in `sql/016_password_reset.sql` binds it to
-the school contact email. Reset password clears `mustChangePassword`/`previousPassword` in
-the kv blobs so login doesn't immediately force another change.
+Identity rules: an email matches an account when it equals `site_settings.adminRecoveryEmail`
+or `site_settings.email`, `teachers.recovery_email` **or** `teachers.email` (most teachers
+only have `teachers.email` set), or `students.recovery_email` (`students` has **no** `email`
+column on the live DB). Matching accounts send OTP straight to the entered email. Accounts
+with **no** recovery email (e.g. students on first use) must supply their **username +
+current password** to bind that email once — otherwise knowing only a username would allow
+account takeover. Admin can edit `adminRecoveryEmail` under Settings → "Password Reset
+Email". Reset password clears `mustChangePassword`/`previousPassword` so login doesn't
+immediately force another change. `MODE === 'admin'` only resolves the admin account.
 
-Both email formats are supported: 6-digit OTP (`/auth/v1/verify` with `email`+`token`+
-`type:'email'`) and verification links (`?token_hash`+`type`, or `#access_token` via
-`/auth/v1/user`). `handleMagicLink()` derives the account from the verified email, so links
-work across devices/browsers with **no** `sessionStorage` pending state, and `init()` awaits
-it before stripping `?reset=1`. `email_redirect_to` is sent only for http(s) origins (set
-`window.PASSWORD_RESET_REDIRECT_URL` to override) and retried without it if Supabase rejects
-the URL. `Pending` state lives in `sessionStorage` (`sss_pw_reset_pending`, 60 min).
+Both email formats are supported: 6-digit OTP and verification links (`?token_hash`+`type`,
+or `#access_token` via `/auth/v1/user`, handled by `handleMagicLink()`, which opens the
+`'newpassword'` step directly with `verified: true`). `email_redirect_to` is sent only for
+http(s) origins (set `window.PASSWORD_RESET_REDIRECT_URL` to override) and retried without
+it if Supabase rejects the URL. `Pending` state lives in `sessionStorage`
+(`sss_pw_reset_pending`, 60 min). Missing-column fallback checks `PGRST204` and `42703`
+(live PostgREST returns `code: "42703"` for `students.email`).
 
 Supabase dashboard requirements (cannot be set from this repo):
 - Auth → URL Configuration → Redirect URLs must allow `.../Login_portal.html?reset=1` and
