@@ -1,18 +1,22 @@
 /* Email OTP password reset for admin.html and Login_portal.html.
    Flow:
      1. User enters their email address (username optional) and requests a code.
-        The OTP is emailed via Supabase Auth (/auth/v1/otp).
+        Primary delivery: Postgres RPC request_password_reset_otp (sql/017) —
+        generates the 6-digit code on the server (never returned to JS), stores
+        only its bcrypt hash, and sends it via pg_net to EmailJS. Fallback (when
+        sql/017 or EmailJS keys are missing): Supabase Auth /auth/v1/otp.
      2. A popup opens with both the 6-digit OTP inputs and the Reset Password
-        form. Submitting verifies the OTP with Supabase Auth (/auth/v1/verify)
-        and immediately writes the new password to Supabase:
-          - site_settings.adminPassword (admin)
-          - teachers.password / students.password (+ recovery_email)
-          - exam_portal_kv 'auth' and 'structure' blobs (portal cache)
-          - Supabase Auth user's own password (PUT /auth/v1/user, best effort)
-          - In-memory AUTH/STRUCT via the onPasswordChanged callback.
-   Supabase Auth is primarily used as the email-verification channel because
-   the app's own login screens read passwords from the tables above, so all
-   of them must be updated together. */
+        form. Submitting verifies the OTP and immediately writes the new password:
+          - EmailJS RPC path: verify_password_reset_otp -> apply_password_reset
+            (updates site_settings.adminPassword / teachers.password /
+            students.password + recovery_email atomically on the server).
+          - Supabase Auth fallback path: /auth/v1/verify, then REST PATCH of
+            site_settings / teachers / students.
+          Both paths also mirror into:
+          - exam_portal_kv 'auth' and 'structure' blobs (photo-free)
+          - portal in-memory AUTH/STRUCT via onPasswordChanged callback
+          - SETTINGS caches (admin)
+          - Supabase Auth user password via PUT /auth/v1/user (fallback only). */
 window.PasswordReset = (function () {
   var BASE = (typeof SUPABASE_URL !== 'undefined' ? SUPABASE_URL : '')
     || 'https://amqffyhlutiqarwdzcir.supabase.co';
@@ -26,6 +30,7 @@ window.PasswordReset = (function () {
   var ROOT = null;
   var RESEND_AT = 0;
   var COOLDOWN_TIMER = null;
+  var DELIVERY_TIMER = null;
   var SAVING = false;
   var PREV_OVERFLOW = '';
   var KEY_HANDLER = null;
@@ -67,6 +72,9 @@ window.PasswordReset = (function () {
     var code = String((e && e.payload && e.payload.error_code) || (e && e.code) || '');
     if (code === 'over_email_send_rate_limit' || /email rate limit exceeded|over_email_send_rate_limit|rate limit/i.test(raw)) {
       return 'Too many reset emails have been sent recently. Please wait a few minutes and try again.';
+    }
+    if (/Error sending (confirmation|magic link|recovery) email|unexpected_failure/i.test(raw)) {
+      return 'Supabase\'s mail server could not send the email. Run sql/017_emailjs_password_reset.sql with your EmailJS keys to enable reliable OTP codes.';
     }
     if (/redirect url not allowed|invalid redirect/i.test(raw)) {
       return 'The reset link destination is not allowed by Supabase Auth. Ask the school to add this page to Redirect URLs, then use the 6-digit code from the email.';
@@ -340,9 +348,14 @@ window.PasswordReset = (function () {
     if (RESEND_AT > Date.now()) COOLDOWN_TIMER = setInterval(resendLabel, 1000);
   }
 
+  function clearDeliveryTimers() {
+    if (DELIVERY_TIMER) { clearTimeout(DELIVERY_TIMER); DELIVERY_TIMER = null; }
+  }
+
   function close() {
     if (SAVING) return;
     clearCooldownTimer();
+    clearDeliveryTimers();
     RESEND_AT = 0;
     if (KEY_HANDLER) {
       try { document.removeEventListener('keydown', KEY_HANDLER); } catch (e) {}
@@ -394,6 +407,24 @@ window.PasswordReset = (function () {
     try { boxes[i].focus(); boxes[i].select(); } catch (e) {}
   }
 
+  function clearOtpBoxes() {
+    document.querySelectorAll('.pr-otp').forEach(function (b) {
+      b.value = '';
+      b.classList.remove('pr-filled', 'pr-otp-bad');
+    });
+  }
+
+  function invalidateOtpVerification() {
+    if (STATE && (STATE.verified || STATE.resetToken)) {
+      STATE.verified = false;
+      STATE.resetToken = '';
+    }
+  }
+
+  function markOtpBad() {
+    document.querySelectorAll('.pr-otp').forEach(function (b) { b.classList.add('pr-otp-bad'); });
+  }
+
   function fillOtpFrom(startIdx, raw) {
     var digits = String(raw || '').replace(/\D/g, '');
     var boxes = document.querySelectorAll('.pr-otp');
@@ -412,6 +443,7 @@ window.PasswordReset = (function () {
     var boxes = document.querySelectorAll('.pr-otp');
     boxes.forEach(function (box, idx) {
       box.addEventListener('input', function (e) {
+        invalidateOtpVerification();
         var v = String(box.value || '');
         box.classList.remove('pr-otp-bad');
         if (v.length > 1) {
@@ -428,6 +460,7 @@ window.PasswordReset = (function () {
         }
       });
       box.addEventListener('paste', function (e) {
+        invalidateOtpVerification();
         if (!e.clipboardData) return;
         var text = e.clipboardData.getData('text') || '';
         if (text) {
@@ -545,6 +578,7 @@ window.PasswordReset = (function () {
   }
 
   function render(step, err, info) {
+    if (step !== 'reset') clearDeliveryTimers();
     var root = ensureRoot();
     var s = STATE || {};
     var body = '';
@@ -626,7 +660,7 @@ window.PasswordReset = (function () {
       body =
         '<div class="pr-head-icon">' + icon('lock', 22) + '</div>' +
         '<h3 class="pr-title">Reset Password</h3>' +
-        '<p class="pr-sub">Your email <b>' + esc(s.email || '') + '</b> is verified for <b>' + esc(s.accountName || s.username || 'your account') + '</b>. Choose your new password.</p>' +
+        '<p class="pr-sub">Your email <b>' + esc(s.email || '') + '</b> is verified. Choose your new password for <b>' + esc(s.accountName || s.username || 'your account') + '</b>.</p>' +
         passwordFieldsHtml(true) +
         '<div class="pr-alert" id="pr-alert"></div>' +
         '<div class="pr-actions">' +
@@ -859,6 +893,62 @@ window.PasswordReset = (function () {
     }
   }
 
+  function rpcPost(name, body) {
+    return restFetch('rpc/' + name, { method: 'POST', body: body || {} });
+  }
+
+  function isRpcMissingErr(e) {
+    var s = String((e && e.message) || '') + ' ' + String((e && e.code) || '') + ' ' + JSON.stringify((e && e.payload) || {});
+    if (/failed to fetch|networkerror/i.test(s)) return false;
+    return /PGRST202|Could not find the function|status 404|\(404\)/i.test(s) || (e && e.status === 404);
+  }
+
+  function enterResetStep(o) {
+    clearDeliveryTimers();
+    STATE.otpProvider = o.provider;
+    STATE.requestId = o.requestId || '';
+    STATE.email = o.email || STATE.email || '';
+    STATE.account = o.account || STATE.account;
+    STATE.username = (o.account && o.account.username) || o.username || STATE.username || '';
+    STATE.storedEmail = (o.account && o.account.storedEmail) || STATE.storedEmail || '';
+    STATE.verified = false;
+    STATE.resetToken = '';
+    STATE.accessToken = '';
+    pendingSave({
+      username: STATE.username, email: STATE.email,
+      role: o.account ? o.account.role : undefined,
+      id: o.account ? o.account.id : undefined,
+      accountName: o.account ? o.account.name : undefined,
+      otpProvider: STATE.otpProvider, requestId: STATE.requestId, at: Date.now()
+    });
+    RESEND_AT = Date.now() + RESEND_WAIT_MS;
+    STATE.step = 'reset';
+    render('reset', '', 'A 6-digit verification code is on its way to ' + STATE.email + '.');
+  }
+
+  /* After pg_net commits the send transaction, check that EmailJS accepted the
+     request so key/settings mistakes surface in the popup instead of silently
+     never arriving. */
+  function scheduleDeliveryChecks(requestId, attempt, delayMs) {
+    clearDeliveryTimers();
+    attempt = attempt || 0;
+    DELIVERY_TIMER = setTimeout(async function () {
+      DELIVERY_TIMER = null;
+      if (!STATE || STATE.step !== 'reset' || STATE.otpProvider !== 'emailjs' || STATE.requestId !== requestId) return;
+      try {
+        var res = await rpcPost('check_password_reset_delivery', { p_request_id: requestId });
+        if (!STATE || STATE.step !== 'reset' || STATE.requestId !== requestId) return;
+        if (res && res.ok === false && res.delivered === false) {
+          RESEND_AT = 0;
+          resendLabel();
+          showAlert('error', res.message || 'Email delivery failed. Please tap Resend OTP after checking EmailJS settings.');
+          return;
+        }
+        if (res && res.pending && attempt < 2) scheduleDeliveryChecks(requestId, attempt + 1, 3500);
+      } catch (e) { /* background check is best-effort */ }
+    }, delayMs != null ? delayMs : (attempt === 0 ? 2800 : 3500));
+  }
+
   async function sendCode() {
     if (!STATE) { open(); return; }
     var u = ((document.getElementById('pr-username') || {}).value || '').trim();
@@ -872,6 +962,49 @@ window.PasswordReset = (function () {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { render('email', 'Please enter a valid email address.'); return; }
 
     busy('pr-send', true, 'Checking account...');
+
+    // Primary: server-generated OTP in Postgres sent to EmailJS via pg_net.
+    var rpcRes = null, rpcErr = null;
+    try {
+      rpcRes = await rpcPost('request_password_reset_otp', {
+        p_email: email, p_username: u, p_current_password: current, p_mode: MODE
+      });
+    } catch (e) { rpcErr = e; }
+
+    if (rpcRes && typeof rpcRes === 'object') {
+      if (rpcRes.ok === true) {
+        busy('pr-send', false);
+        enterResetStep({ provider: 'emailjs', requestId: rpcRes.request_id, email: rpcRes.email || email, account: rpcRes.account });
+        scheduleDeliveryChecks(rpcRes.request_id, 0, 2800);
+        return;
+      }
+      if (rpcRes.code !== 'emailjs_not_configured' && rpcRes.code !== 'pg_net_error') {
+        if (rpcRes.code === 'need_current_password') {
+          STATE.needCurrentPassword = true;
+          render('email', '', rpcRes.message || 'Enter your current password below to verify it\'s you.');
+        } else if (rpcRes.code === 'wrong_current_password') {
+          STATE.needCurrentPassword = true;
+          render('email', rpcRes.message || 'Incorrect current password.');
+        } else {
+          STATE.needCurrentPassword = false;
+          render('email', rpcRes.message || 'Could not send the OTP code.');
+        }
+        return;
+      }
+      // emailjs_not_configured / pg_net_error -> try Supabase Auth below
+    } else if (rpcErr) {
+      if (!isRpcMissingErr(rpcErr)) {
+        render('email', 'Could not reach the server: ' + friendlyError(rpcErr));
+        return;
+      }
+      // SQL 017 not applied yet -> try Supabase Auth below
+    }
+
+    busy('pr-send', true, 'Sending OTP...');
+    await legacySendCode(email, u, current, !!currentEl, rpcRes && rpcRes.code === 'emailjs_not_configured');
+  }
+
+  async function legacySendCode(email, u, current, showedCurrentField, emailjsUnconfigured) {
     var byEmail = [], byUser = null;
     try {
       byEmail = await findAccountsByEmail(email);
@@ -906,7 +1039,7 @@ window.PasswordReset = (function () {
       }
       // No recovery email bound yet: require the current password before
       // binding a new email so knowing only a username cannot take over.
-      if (!currentEl) {
+      if (!showedCurrentField) {
         STATE.needCurrentPassword = true;
         STATE.username = u;
         STATE.email = email;
@@ -933,20 +1066,50 @@ window.PasswordReset = (function () {
     try {
       await sendOtp(email);
     } catch (e) {
-      render('email', 'Could not send the OTP code: ' + friendlyError(e));
+      var extra = emailjsUnconfigured
+        ? ' (Also set up EmailJS in sql/017_emailjs_password_reset.sql — EmailJS keys are not entered yet.)'
+        : '';
+      render('email', 'Could not send the OTP code: ' + friendlyError(e) + extra);
       return;
     }
-    pendingSave({ username: account.username, email: email, role: account.role, id: account.id,
-      accountName: account.name, storedEmail: account.storedEmail || '', at: Date.now() });
-    RESEND_AT = Date.now() + RESEND_WAIT_MS;
-    STATE.step = 'reset';
-    STATE.verified = false;
-    STATE.accessToken = '';
-    render('reset', '', 'A 6-digit verification code is on its way to ' + email + '.');
+    enterResetStep({ provider: 'supabase', requestId: '', email: email, account: account });
   }
 
   async function resendCode() {
     if (!STATE || !STATE.email || Date.now() < RESEND_AT) return;
+    clearDeliveryTimers();
+
+    if (STATE.otpProvider === 'emailjs' && STATE.requestId) {
+      RESEND_AT = Date.now() + RESEND_WAIT_MS;
+      resendLabel();
+      try {
+        var res = await rpcPost('resend_password_reset_otp', { p_request_id: STATE.requestId });
+        if (!STATE || STATE.step !== 'reset') return;
+        if (res && res.ok === true && res.request_id) {
+          STATE.requestId = res.request_id;
+          STATE.verified = false;
+          STATE.resetToken = '';
+          clearOtpBoxes();
+          RESEND_AT = Date.now() + RESEND_WAIT_MS;
+          resendLabel();
+          showAlert('info', 'A new 6-digit code has been sent to ' + STATE.email + '.');
+          scheduleDeliveryChecks(res.request_id, 0, 2800);
+          focusOtp(0);
+        } else {
+          RESEND_AT = 0;
+          resendLabel();
+          showAlert('error', (res && res.message) || 'Could not resend code.');
+        }
+      } catch (e) {
+        if (STATE && STATE.step === 'reset') {
+          RESEND_AT = 0;
+          resendLabel();
+          showAlert('error', 'Could not resend code: ' + friendlyError(e));
+        }
+      }
+      return;
+    }
+
     RESEND_AT = Date.now() + RESEND_WAIT_MS;
     resendLabel();
     try {
@@ -976,6 +1139,24 @@ window.PasswordReset = (function () {
     throw lastErr || new Error('Verification did not succeed.');
   }
 
+  async function verifyEmailjsCode(code) {
+    try {
+      var res = await rpcPost('verify_password_reset_otp', { p_request_id: STATE.requestId, p_code: code });
+      if (res && res.ok === true && res.reset_token) {
+        STATE.verified = true;
+        STATE.resetToken = res.reset_token;
+        return { ok: true };
+      }
+      STATE.verified = false;
+      STATE.resetToken = '';
+      return { ok: false, message: (res && res.message) || 'That OTP code could not be verified. Please try again.' };
+    } catch (e) {
+      STATE.verified = false;
+      STATE.resetToken = '';
+      return { ok: false, message: friendlyError(e) };
+    }
+  }
+
   async function verifyCode() {
     if (!STATE || !STATE.email) return false;
     var code = getOtpValue() || (((document.getElementById('pr-code') || {}).value || '').replace(/\s+/g, ''));
@@ -983,6 +1164,15 @@ window.PasswordReset = (function () {
       showAlert('error', 'Please enter the 6-digit OTP code sent to your email.');
       focusOtp(0);
       return false;
+    }
+    if (STATE.otpProvider === 'emailjs') {
+      var v = await verifyEmailjsCode(code);
+      if (!v.ok) {
+        showAlert('error', v.message);
+        markOtpBad();
+        return false;
+      }
+      return true;
     }
     try {
       var res = await verifyOtpForEmail(STATE.email, code);
@@ -1137,43 +1327,85 @@ window.PasswordReset = (function () {
     var email = STATE.email;
 
     try {
-      if (!STATE.verified) {
-        var code = getOtpValue();
-        if (code.length !== 6) {
-          showAlert('error', 'Please enter the 6-digit OTP code sent to your email.');
-          focusOtp(0);
+      if (STATE.otpProvider === 'emailjs') {
+        if (!STATE.verified) {
+          var codeE = getOtpValue();
+          if (codeE.length !== 6) {
+            showAlert('error', 'Please enter the 6-digit OTP code sent to your email.');
+            focusOtp(0);
+            return;
+          }
+          busy('pr-save', true, 'Verifying OTP...');
+          var vRes = await verifyEmailjsCode(codeE);
+          if (!vRes.ok) {
+            showAlert('error', vRes.message);
+            markOtpBad();
+            focusOtp(0);
+            return;
+          }
+        }
+
+        busy('pr-save', true, 'Updating password...');
+        var applied = await rpcPost('apply_password_reset', {
+          p_request_id: STATE.requestId, p_reset_token: STATE.resetToken, p_new_password: next
+        });
+        if (!applied || applied.ok !== true) {
+          if (applied && /token_expired|invalid_token|not_verified/.test(String(applied.code || ''))) {
+            STATE.verified = false;
+            STATE.resetToken = '';
+          }
+          showAlert('error', (applied && applied.message) || 'Could not save your new password. Please try again.');
           return;
         }
-        busy('pr-save', true, 'Verifying OTP...');
-        try {
-          var res = await verifyOtpForEmail(email, code);
-          STATE.verified = true;
-          STATE.accessToken = (res && res.access_token) || '';
-        } catch (eV) {
-          showAlert('error', friendlyError(eV));
-          document.querySelectorAll('.pr-otp').forEach(function (b) { b.classList.add('pr-otp-bad'); });
-          focusOtp(0);
-          return;
+
+        if (applied.account) {
+          a = Object.assign({}, a, applied.account);
+          STATE.account = a;
         }
-      }
+        if (a.role === 'admin') invalidateSettingsCache(next, email);
+        try { await updateKvPassword(a, next, email); } catch (eKv) { console.warn('PasswordReset kv sync failed', eKv); }
+        if (typeof ON_SUCCESS === 'function') {
+          try { await ON_SUCCESS(a, next, email); } catch (eCb) { console.warn('PasswordReset onPasswordChanged failed', eCb); }
+        }
+      } else {
+        if (!STATE.verified) {
+          var code = getOtpValue();
+          if (code.length !== 6) {
+            showAlert('error', 'Please enter the 6-digit OTP code sent to your email.');
+            focusOtp(0);
+            return;
+          }
+          busy('pr-save', true, 'Verifying OTP...');
+          try {
+            var res = await verifyOtpForEmail(email, code);
+            STATE.verified = true;
+            STATE.accessToken = (res && res.access_token) || '';
+          } catch (eV) {
+            showAlert('error', friendlyError(eV));
+            markOtpBad();
+            focusOtp(0);
+            return;
+          }
+        }
 
-      busy('pr-save', true, 'Updating password...');
-      await patchRelationalPassword(a, next, email);
+        busy('pr-save', true, 'Updating password...');
+        await patchRelationalPassword(a, next, email);
 
-      // Mirror into the portal's kv cache so the other login screen works
-      // immediately without waiting for a background sync.
-      try { await updateKvPassword(a, next, email); } catch (eKv) { console.warn('PasswordReset kv sync failed', eKv); }
+        // Mirror into the portal's kv cache so the other login screen works
+        // immediately without waiting for a background sync.
+        try { await updateKvPassword(a, next, email); } catch (eKv) { console.warn('PasswordReset kv sync failed', eKv); }
 
-      // Also update the Supabase Auth user's password using the OTP session
-      // token we just obtained. Best effort — relational login already works.
-      if (STATE.accessToken) {
-        try {
-          await authFetch('user', { password: next }, { method: 'PUT', token: STATE.accessToken });
-        } catch (eAuth) { console.warn('PasswordReset Supabase Auth password sync skipped', eAuth); }
-      }
+        // Also update the Supabase Auth user's password using the OTP session
+        // token we just obtained. Best effort — relational login already works.
+        if (STATE.accessToken) {
+          try {
+            await authFetch('user', { password: next }, { method: 'PUT', token: STATE.accessToken });
+          } catch (eAuth) { console.warn('PasswordReset Supabase Auth password sync skipped', eAuth); }
+        }
 
-      if (typeof ON_SUCCESS === 'function') {
-        try { await ON_SUCCESS(a, next, email); } catch (eCb) { console.warn('PasswordReset onPasswordChanged failed', eCb); }
+        if (typeof ON_SUCCESS === 'function') {
+          try { await ON_SUCCESS(a, next, email); } catch (eCb) { console.warn('PasswordReset onPasswordChanged failed', eCb); }
+        }
       }
     } catch (e) {
       showAlert('error', 'Could not save your new password: ' + friendlyError(e));

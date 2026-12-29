@@ -215,6 +215,7 @@ have been applied; a missing one degrades features rather than breaking pages.
 | `sql/014_admin_credentials.sql` | `site_settings` table + admin credentials + `public_all` RLS |
 | `sql/015_testimonials_table.sql` | `testimonials` table + `public_all` RLS |
 | `sql/016_password_reset.sql` | `site_settings.adminRecoveryEmail`, `students/teachers.recovery_email`, `public_all` RLS, admin recovery-email backfill |
+| `sql/017_emailjs_password_reset.sql` | EmailJS OTP delivery (fixes Supabase Auth HTTP 500 mailer): `pgcrypto` + `pg_net`, `private.emailjs_config` (keys), RLS-locked `public.password_reset_otps`, 5 `SECURITY DEFINER` RPCs |
 
 `sql/007_gallery_storage.sql` is superseded and only needed for admin gallery storage.
 `sql/student_photo_updates.sql` and `sql/teacher_photo_updates.sql` (~12 MB) are one-time data
@@ -226,19 +227,50 @@ Shared by `admin.html` (`mode: 'admin'`) and `Login_portal.html` (`mode: 'portal
 Two-step UI:
 1. **Email step** (`step: 'email'`): asks for **email address** (username optional,
    prefilled from `#login-username`/`#username` when not an email) and sends the OTP
-   via `/auth/v1/otp` to that exact email.
+   to that exact email.
 2. **OTP + Reset Password popup** (`step: 'reset'`): one modal containing the six
    `.pr-otp` digit boxes (auto-advance, backspace, paste, `autocomplete="one-time-code"`)
    **together with** the new/confirm password fields, strength meter and eye toggles.
-   `savePassword()` handles both this step and the link-only `'newpassword'` step:
-   it validates the new password **before** verifying the OTP (so password typos
-   never burn a single-use OTP), verifies `/auth/v1/verify` (`type` tried in order
-   `email` → `magiclink` → `signup`), then persists. On `'done'` it prefills the
-   login username and focuses the login password field.
+   `savePassword()` validates the new password **before** verifying the OTP (so
+   password typos never consume an OTP attempt), verifies the code, then persists.
+   On `'done'` it prefills the login username and focuses the login password field.
 
-Supabase Auth is used as the email-verification channel (and its Auth user password is
-also synced best-effort via `PUT /auth/v1/user` with the OTP session `access_token`);
-app passwords live in `site_settings.adminPassword`, `teachers.password`,
+**Two OTP providers** (`STATE.otpProvider`):
+- **`'emailjs'` (primary — requires `sql/017_emailjs_password_reset.sql` + EmailJS keys):**
+  Supabase Auth's mailer returns HTTP 500 on this project, so primary OTP delivery goes
+  through Postgres + EmailJS instead of Supabase Auth emails.
+  - `request_password_reset_otp(email, username, current_password, mode)` runs as
+    `SECURITY DEFINER`: resolves the account, generates the 6-digit code **on the server**
+    (`gen_random_bytes`), stores **only `crypt(...)` hash** in RLS-locked
+    `public.password_reset_otps`, and queues EmailJS delivery via `net.http_post`
+    (pg_net dispatches **after** transaction commit — do not poll `net._http_response`
+    inside the same transaction!). The plaintext OTP and `accessToken` private key
+    **never reach browser JS**; `private` schema has USAGE revoked and holds
+    `private.emailjs_config` keys. Rate limit: 6 sends / email / 10 min, 6 attempts / code,
+    10-min expiry. Identity matching mirrors the table below; unbound emails require
+    `current_password` once to bind (`need_current_password` response reveals `#pr-current`).
+  - `check_password_reset_delivery(request_id)` is polled by JS ~2.8s after send to read
+    `net._http_response` (EmailJS 200 = delivered; 401/403/404 returns `email_delivery_failed`
+    with a specific fix message and enables **Resend OTP** immediately).
+  - `verify_password_reset_otp(request_id, code)` returns a single-use `reset_token`
+    (64 hex chars, stored hashed, 10-min expiry). `resend_password_reset_otp(request_id)`
+    issues a fresh code for the already-verified binding without re-asking current password.
+  - `apply_password_reset(request_id, reset_token, new_password)` checks the token, rejects
+    unchanged passwords, updates `site_settings.adminPassword`+`adminRecoveryEmail` /
+    `teachers.password`+`recovery_email` / `students.password`+`recovery_email` in Postgres,
+    and consumes the request. JS then updates kv `auth`/`structure` blobs, `SETTINGS` cache
+    and calls `onPasswordChanged` (no Supabase Auth session involved).
+- **`'supabase'` (automatic fallback when RPC 017 is missing (`PGRST202`/404) or returns
+  `emailjs_not_configured`):** uses Supabase Auth `/auth/v1/otp` + `/auth/v1/verify`
+  (`type` tried `email` → `magiclink` → `signup`) and `patchRelationalPassword()` REST PATCHes.
+  Currently fails at send time with HTTP 500 until Supabase SMTP / email templates are fixed
+  in the Supabase dashboard (JS maps `unexpected_failure` / `Error sending ... email` to a
+  clear message). Magic-link resets (`handleMagicLink` → `'newpassword'` step with
+  `otpProvider` unset) still use this path when Supabase email links arrive.
+
+In the `'supabase'` fallback path (and magic-link resets), Supabase Auth is the
+email-verification channel (and its Auth user password is also synced best-effort via
+`PUT /auth/v1/user` with the OTP session `access_token`); app passwords live in `site_settings.adminPassword`, `teachers.password`,
 `students.password` and the portal's `exam_portal_kv` `auth`/`structure` blobs.
 `patchRelationalPassword()` uses `Prefer: return=representation` and asserts a row came
 back (a `return=minimal` PATCH silently matching 0 rows must not count as success).
