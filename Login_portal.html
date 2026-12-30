@@ -3030,7 +3030,10 @@ function renderBackupContent(){
     if(f.visibility !== 'all' && d.visibility !== f.visibility) return false;
     if(f.search){
       const q = f.search.toLowerCase();
-      if(!(d.title||'').toLowerCase().includes(q) && !(d.file_name||'').toLowerCase().includes(q) && !(d.created_by_name||'').toLowerCase().includes(q) && !(d.description||'').toLowerCase().includes(q)) return false;
+      const hay = [d.title, d.file_name, d.created_by_name, d.description,
+        backupCatLabel(d.category), backupClassLabel(d.class_id), backupStudentLabel(d.student_id)]
+        .join(' ').toLowerCase();
+      if(!hay.includes(q)) return false;
     }
     return true;
   });
@@ -3312,6 +3315,44 @@ function backupGuessDocType(name, mime){
   if(m.includes('gif') || n.endsWith('.gif')) return 'gif';
   if(m.includes('html') || n.endsWith('.html') || n.endsWith('.htm')) return 'html';
   return 'other';
+}
+/* Archives an exported portal document (gradesheet, class ledger, fee bill) into
+   the Backup bucket/table so Backup's search, category, file-type and visibility
+   filters work on it like any other uploaded document. */
+async function archiveBackupDocument(opts){
+  const fileName = opts.fileName;
+  const category = opts.category;
+  const file = new File([opts.html], fileName, { type: 'text/html' });
+  const filePath = new Date().toISOString().slice(0,10) + '/' + category + '/'
+    + Date.now() + '_' + fileName.replace(/[^a-zA-Z0-9._-]/g,'_');
+  const { error: upErr } = await supabaseClient.storage
+    .from('school_documents')
+    .upload(filePath, file, { contentType: 'text/html', upsert: false });
+  if(upErr) throw upErr;
+  const { data: pubObj } = supabaseClient.storage.from('school_documents').getPublicUrl(filePath);
+  const row = {
+    title: opts.title || fileName.replace(/\.html$/i,''),
+    description: opts.description || '',
+    file_name: fileName,
+    file_path: filePath,
+    file_size: file.size,
+    mime_type: 'text/html',
+    public_url: pubObj ? pubObj.publicUrl : null,
+    category: category,
+    doc_type: 'html',
+    visibility: opts.visibility || 'private',
+    class_id: opts.classId || null,
+    student_id: opts.studentId || null,
+    created_by: (SESSION && SESSION.username) || null,
+    created_by_name: (SESSION && SESSION.name) || null,
+    created_by_role: (SESSION && SESSION.role) || null
+  };
+  const { error: insErr } = await supabaseClient.from('school_documents').insert(row);
+  if(insErr){
+    try{ await supabaseClient.storage.from('school_documents').remove([filePath]); }catch(_){/* best-effort */}
+    throw insErr;
+  }
+  return row;
 }
 
 function openBackupEditModal(id){
@@ -5791,8 +5832,10 @@ function stripPrintMedia(css){
   }
   return out;
 }
-function exportablePrintHtml(){
-  const clone = document.getElementById('print-area').cloneNode(true);
+function exportablePrintHtml(id){
+  const el = document.getElementById(id || 'print-area');
+  if(!el) return '';
+  const clone = el.cloneNode(true);
   clone.querySelectorAll('.no-print').forEach(el => el.remove());
   return clone.innerHTML;
 }
@@ -5842,7 +5885,27 @@ async function uploadExamDocument(type, title){
       created_by: (SESSION && SESSION.username) || null
     });
     if(insErr) throw insErr;
-    toast((type === 'ledger' ? 'Ledger' : 'Gradesheet') + ' saved to storage');
+    /* Also mirror into Backup (school_documents) so it appears in Backup's
+       search/filters with the right category, file type and visibility. */
+    let backupOk = false;
+    try {
+      await archiveBackupDocument({
+        html,
+        fileName: filePath.split('/').pop(),
+        category: type === 'ledger' ? 'class_ledger' : 'gradesheet',
+        visibility: ctx.studentId ? 'student' : 'class',
+        classId: ctx.classId || null,
+        studentId: ctx.studentId || null,
+        title: (type === 'ledger' ? 'Class Ledger' : 'Gradesheet') + ' — '
+          + ((ex && ex.name) || 'Exam') + ' — ' + ((cls && cls.name) || 'Class')
+          + (st ? ' — ' + st.name : ''),
+        description: 'Exported ' + (type === 'ledger' ? 'class ledger' : 'gradesheet')
+          + ' for ' + ((ex && ex.name) || 'exam') + (st ? ' (' + st.name + ')' : '')
+      });
+      backupOk = true;
+    } catch(bErr) { console.error('Backup archive failed', bErr); }
+    toast((type === 'ledger' ? 'Ledger' : 'Gradesheet') + ' saved to storage'
+      + (backupOk ? ' and Backup' : ' (Backup archive failed)'));
   } catch(e){
     console.error('Export to storage failed', e);
     toast('Export failed: ' + ((e && e.message) || e));
@@ -8244,12 +8307,14 @@ async function processCollection(){
   } finally { hideLoaderBar('coll-loader'); }
 }
 
+let BILL_EXPORT_CTX = null;
 function showBill(studentId, rows, billNo){
   var student = STRUCT.students.find(function(s){ return s.id === studentId; });
   if(!student) return;
   var cl = className(student.classId);
   var fy = currentFiscalYear();
   var total = voucherTotal(rows);
+  BILL_EXPORT_CTX = { studentId: studentId, rows: rows, billNo: billNo, fy: fy, total: total, className: cl };
 
   var html = '<div class="modal-overlay" onclick="if(event.target===this)closeModal()">';
   html += '<div class="modal" style="max-width:460px;">';
@@ -8273,6 +8338,7 @@ function showBill(studentId, rows, billNo){
   html += '</div>';
   html += '<div class="modal-actions" style="margin-top:16px;">';
   html += '<button class="btn btn-outline" onclick="closeModal()">Close</button>';
+  html += '<button class="btn btn-outline" id="bill-backup-btn" onclick="exportBillToBackup()">💾 Save to Backup</button>';
   html += '<button class="btn btn-navy" onclick="printBillArea()">🖨 Print</button></div>';
   html += '</div></div>';
   document.getElementById('modal-root').innerHTML = html;
@@ -8280,6 +8346,36 @@ function showBill(studentId, rows, billNo){
 
 function printBillArea(){
   window.print();
+}
+async function exportBillToBackup(){
+  var ctx = BILL_EXPORT_CTX;
+  var area = document.getElementById('bill-print-area');
+  if(!ctx || !area){ toast('Nothing to export yet'); return; }
+  var btn = document.getElementById('bill-backup-btn');
+  setBtnBusy(btn, true, 'Saving…');
+  try {
+    var html = standaloneDocHtml('Fee Receipt ' + ctx.fy + ' Bill #' + ctx.billNo, exportablePrintHtml('bill-print-area'));
+    var st = STRUCT.students.find(function(s){ return s.id === ctx.studentId; });
+    var fileName = 'bill-' + exportDocSlug(ctx.fy) + '-' + exportDocSlug(ctx.billNo)
+      + '-' + exportDocSlug(st && st.name) + '-' + Date.now() + '.html';
+    await archiveBackupDocument({
+      html: html,
+      fileName: fileName,
+      category: 'invoice',
+      visibility: 'student',
+      classId: st ? st.classId : null,
+      studentId: ctx.studentId,
+      title: 'Fee Receipt ' + ctx.fy + ' — Bill #' + ctx.billNo + (st ? ' — ' + st.name : ''),
+      description: 'Bill #' + ctx.billNo + ' · ' + ctx.fy + (st ? ' · ' + st.name + ' · ' + ctx.className : '')
+        + ' · Rs ' + Number(ctx.total).toLocaleString()
+    });
+    toast('Bill saved to Backup');
+  } catch(e) {
+    console.error('Bill backup export failed', e);
+    toast('Export to Backup failed: ' + ((e && e.message) || e));
+  } finally {
+    setBtnBusy(btn, false);
+  }
 }
 
 /* ================= CLASS FEE LEDGER (printable) ================= */
@@ -8494,7 +8590,8 @@ function renderRecentCollections(){
       t += '<td>' + (r.collected_at ? formatDateShort(new Date(r.collected_at)) : '—') + '</td>';
       t += '<td><button class="btn btn-outline btn-sm" onclick="editCollection(\'' + r.id + '\')" id="col-btn-' + r.id + '">Edit</button> ';
       t += '<button class="btn btn-danger-outline btn-sm" onclick="deleteCollection(\'' + r.id + '\')">Delete</button> ';
-      t += '<button class="btn btn-outline btn-sm" onclick="printBill(\'' + r.id + '\')">Print</button></td></tr>';
+      t += '<button class="btn btn-outline btn-sm" onclick="printBill(\'' + r.id + '\')">Print</button> ';
+      t += '<button class="btn btn-outline btn-sm" onclick="exportBillById(\'' + r.id + '\')">Export</button></td></tr>';
     });
     t += '</tbody></table>';
     wrap.innerHTML = t;
@@ -8555,6 +8652,10 @@ function printBill(collId){
   rows = rows.concat(voucherWaiverRow(coll.student_id));
 
   showBill(coll.student_id, rows, coll.bill_no);
+}
+function exportBillById(collId){
+  printBill(collId);
+  if(BILL_EXPORT_CTX) exportBillToBackup();
 }
 /* ---------------- admit cards ---------------- */
 async function renderAdmitCards(){

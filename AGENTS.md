@@ -284,7 +284,10 @@ attempt. Pending state: `sessionStorage` `sss_pw_reset_pending` (60 min).
   `notes`, `other`. Visibility (`backupCanView()`: `public`, `private`, `class`, `student`) is
   **client-side only** — the bucket is public, so not a security boundary. Admin full edit/delete
   (storage object + metadata row), teaching staff upload/view, non-teaching staff view-only,
-  students filtered by `BACKUP_FILTER`.
+  students filtered by `BACKUP_FILTER`. Exported gradesheets, class ledgers, and fee bills
+  (`exportGradesheetNow()` / `exportLedgerNow()` / `exportBillToBackup()`) are mirrored into
+  `school_documents` via `archiveBackupDocument()` as `doc_type: 'html'` with `class` or `student`
+  visibility, so they appear in Backup's search/category/type/visibility filters.
 
 ## Domain & repo gotchas
 
