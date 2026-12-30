@@ -1,0 +1,18 @@
+# Local secrets / credentials — never push to GitHub
+.env
+.env.*
+!.env.example
+*.local
+*.local.*
+sql/local_*.sql
+sql/.secrets/
+
+# Student & staff personal-data exports (not used by the site at runtime)
+Details/*
+!Details/Annual_Work_Plan_2083.xlsx
+
+# Local tooling / OS artifacts
+.DS_Store
+Thumbs.db
+*.log
+graphify-out/

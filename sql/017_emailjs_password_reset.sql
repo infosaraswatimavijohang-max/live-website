@@ -33,8 +33,9 @@
 --       EmailJS rejects server-to-server requests with HTTP 403 — the app will
 --       show that error on screen if it happens.
 --
--- 2. Fill in the 4 EmailJS values in STEP 1 below and run this ENTIRE file in
---    Supabase Dashboard -> SQL Editor. Safe to re-run after editing keys.
+-- 2. Fill in the 4 EmailJS values in STEP 1 below (or keep this file generic and
+--    paste the gitignored sql/local_emailjs_config.sql after running this file)
+--    in Supabase Dashboard -> SQL Editor. Safe to re-run after editing keys.
 -- ============================================================================
 
 create extension if not exists pgcrypto;
@@ -87,7 +88,7 @@ revoke all on all tables in schema private from public, anon, authenticated;
 -- STEP 1 — EDIT THESE 4 EMAILJS VALUES, THEN RUN THE WHOLE SCRIPT
 -- ============================================================================
 insert into private.emailjs_config (id, service_id, template_id, public_key, private_key, enabled)
-values (1, 'service_o5we9mc', 'template_ly227vs', '7k26ZPZtK-EXSSSjF', '7n8CxGvMWEuKHb714UZcu', true)
+values (1, 'YOUR_SERVICE_ID', 'YOUR_TEMPLATE_ID', 'YOUR_PUBLIC_KEY', 'YOUR_PRIVATE_KEY', true)
 on conflict (id) do update set
   service_id  = excluded.service_id,
   template_id = excluded.template_id,

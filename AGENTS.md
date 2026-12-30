@@ -165,6 +165,9 @@ email prompt then one popup holding the six `.pr-otp` boxes plus new/confirm pas
 attempt. Pending state: `sessionStorage` `sss_pw_reset_pending` (60 min).
 
 - **Primary provider `'emailjs'`** (requires `sql/017_emailjs_password_reset.sql` + EmailJS keys):
+  `sql/017` keeps `YOUR_*` placeholders; live keys go in the gitignored
+  `sql/local_emailjs_config.sql` (paste into Supabase SQL Editor; `private.emailjs_config` in the
+  DB is authoritative). HTTP 400 `"The template ID not found"` means stale/wrong `template_id` there.
   Supabase Auth's mailer returns HTTP 500 on this project, so primary delivery is via Postgres RPCs
   `request_password_reset_otp`, `check_password_reset_delivery`, `verify_password_reset_otp`,
   `resend_password_reset_otp`, `apply_password_reset` (`SECURITY DEFINER`). OTP is generated on the
@@ -289,8 +292,9 @@ attempt. Pending state: `sessionStorage` `sss_pw_reset_pending` (60 min).
   `twitter:image` URLs in page `<head>`s; `robots.txt` and `sitemap.xml` at root.
 - **Git identity is not configured**; every commit must pass it explicitly:
   `git -c user.name="Amit Rajbanshi" -c user.email="infosaraswatimavijohang@gmail.com" commit -m "..."`
-- **No `.gitignore`** — git tracks 181 files including `graphify-out/` and the 12 MB
-  `sql/teacher_photo_updates.sql`. Don't leave throwaway files in the repo root.
+- `.gitignore` protects local secrets (`sql/local_*.sql`, `.env*`), `Details/` student/staff PII
+  exports (except `Annual_Work_Plan_2083.xlsx`), and `graphify-out/`. Still tracked: the 12 MB
+  `sql/teacher_photo_updates.sql`. Don't put real keys in any tracked SQL/JS file.
 - **Never run a repo-wide content search**: `Login_portal.html`'s giant lines trigger
   `Ripgrep JSON record exceeded 65536 bytes`. Search that file alone, or scope greps to specific
   files/directories. Standalone `rg` is not on PATH.
