@@ -3607,7 +3607,7 @@ async function removeSubject(id){
 }
 
 /* ---- edit modals: classes & subjects ---- */
-function closeModal(){ document.getElementById('modal-root').innerHTML = ''; }
+function closeModal(){ document.getElementById('modal-root').innerHTML = ''; BILL_EXPORT_CTX = null; }
 function openEditClassModal(id){
   const cl = STRUCT.classes.find(c=>c.id===id);
   if(!cl) return;
@@ -5836,8 +5836,9 @@ function exportablePrintHtml(id){
   const el = document.getElementById(id || 'print-area');
   if(!el) return '';
   const clone = el.cloneNode(true);
-  clone.querySelectorAll('.no-print').forEach(el => el.remove());
-  return clone.innerHTML;
+  clone.querySelectorAll('.no-print').forEach(n => n.remove());
+  // Explicit id (e.g. bill-print-area) keeps the wrapper so its scoped CSS applies.
+  return id ? clone.outerHTML : clone.innerHTML;
 }
 function standaloneDocHtml(title, bodyHtml){
   return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -5846,6 +5847,9 @@ function standaloneDocHtml(title, bodyHtml){
     + '<style>' + stripPrintMedia(collectAppCss()) + '\n'
     + '@media print{body{background:#fff !important;padding:0 !important;'
     + '-webkit-print-color-adjust:exact !important;print-color-adjust:exact !important}}'
+    + (bodyHtml.indexOf('bill-print-area') !== -1
+      ? '\n@page{size:A5;margin:6mm;}\n.bill-print-area{width:148mm;max-width:100%;padding:8mm;background:#fff;margin:0 auto;}'
+      : '')
     + '</style>\n</head>\n'
     + '<body style="background:#e9ebf1;padding:24px;">' + bodyHtml + '</body>\n</html>';
 }
@@ -8310,7 +8314,7 @@ async function processCollection(){
 let BILL_EXPORT_CTX = null;
 function showBill(studentId, rows, billNo){
   var student = STRUCT.students.find(function(s){ return s.id === studentId; });
-  if(!student) return;
+  if(!student) return false;
   var cl = className(student.classId);
   var fy = currentFiscalYear();
   var total = voucherTotal(rows);
@@ -8342,6 +8346,7 @@ function showBill(studentId, rows, billNo){
   html += '<button class="btn btn-navy" onclick="printBillArea()">🖨 Print</button></div>';
   html += '</div></div>';
   document.getElementById('modal-root').innerHTML = html;
+  return true;
 }
 
 function printBillArea(){
@@ -8628,7 +8633,7 @@ function deleteSelectedCollections(){
 }
 function printBill(collId){
   var coll = FEE_COLLS.find(function(c){ return c.id === collId; });
-  if(!coll){ toast('Record not found'); return; }
+  if(!coll){ toast('Record not found'); return false; }
   /* Bill numbers run per fiscal year, not per student, so match the student too
      or a shared number pulls another student's lines onto this receipt. */
   var siblings = FEE_COLLS.filter(function(c){
@@ -8651,11 +8656,10 @@ function printBill(collId){
   });
   rows = rows.concat(voucherWaiverRow(coll.student_id));
 
-  showBill(coll.student_id, rows, coll.bill_no);
+  return showBill(coll.student_id, rows, coll.bill_no);
 }
 function exportBillById(collId){
-  printBill(collId);
-  if(BILL_EXPORT_CTX) exportBillToBackup();
+  if(printBill(collId) && BILL_EXPORT_CTX) exportBillToBackup();
 }
 /* ---------------- admit cards ---------------- */
 async function renderAdmitCards(){
