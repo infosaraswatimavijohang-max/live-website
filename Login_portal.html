@@ -203,6 +203,11 @@ input,select{font-family:var(--font-body);}
 }
 .field input:focus, .field select:focus{outline:none;border-color:var(--navy-mid);background:#fff;box-shadow:0 0 0 3px rgba(42,63,124,.12);}
 .field input:hover, .field select:hover{border-color:#c8ccd8;}
+.pw-wrap{position:relative;}
+.pw-wrap input{padding-right:44px;}
+.pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:none;border-radius:4px;background:none;color:var(--ink-soft);cursor:pointer;font-size:14px;transition:background .15s,color .15s;}
+.pw-toggle:hover{background:rgba(90,96,114,.12);color:var(--ink);}
+.pw-toggle:focus-visible{outline:2px solid var(--navy-mid);outline-offset:1px;}
 .btn-primary{
   width:100%;padding:13px;background:var(--navy-deep);color:#fff;border:none;border-radius:6px;
   font-size:14px;font-weight:600;letter-spacing:.03em;margin-top:4px;
@@ -1118,7 +1123,10 @@ select#exam-select, select.big-select{padding:9px 12px;border:1.5px solid var(--
       </div>
       <div class="field">
         <label>Password</label>
-        <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
+        <div class="pw-wrap">
+          <input type="password" id="login-password" placeholder="Enter your password" autocomplete="current-password">
+          <button type="button" class="pw-toggle" id="login-pw-toggle" onclick="setLoginPasswordVisible(document.getElementById('login-password').type==='password')" aria-label="Show password" aria-controls="login-password" aria-pressed="false" title="Show password"><i class="fas fa-eye"></i></button>
+        </div>
       </div>
       <button class="btn-primary" id="login-btn" onclick="handleLogin()">Sign In</button>
       <button type="button" class="forgot-link" id="forgot-password-btn" onclick="PasswordReset.open()"><i class="fas fa-envelope-open-text"></i> Forgot password? Reset via email OTP</button>
@@ -2441,6 +2449,17 @@ async function handleLogin(){
   if(result === 'wrong-password') return;
   errEl.textContent = 'Incorrect username or password.';
 }
+function setLoginPasswordVisible(show){
+  const input = document.getElementById('login-password');
+  const btn = document.getElementById('login-pw-toggle');
+  if(!input || !btn) return;
+  input.type = show ? 'text' : 'password';
+  btn.innerHTML = '<i class="fas fa-' + (show ? 'eye-slash' : 'eye') + '"></i>';
+  const label = show ? 'Hide password' : 'Show password';
+  btn.setAttribute('aria-label', label);
+  btn.setAttribute('title', label);
+  btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+}
 function handleLogout(){
   if(myResultCountdownTimer){ clearInterval(myResultCountdownTimer); myResultCountdownTimer = null; }
   SESSION = null;
@@ -2448,6 +2467,7 @@ function handleLogout(){
   document.getElementById('login-screen').style.display = 'flex';
   document.getElementById('login-username').value = '';
   document.getElementById('login-password').value = '';
+  setLoginPasswordVisible(false);
 }
 
 /* ---------------- change password (admin or teacher, own account) ---------------- */
