@@ -24,6 +24,9 @@ var App = {
       this._settings = settings || {};
       await this.renderHeader();
       await this.renderFooter();
+      this.renderContact();
+      if (!this.isSectionVisible('gallery')) this.hideSection('gallery');
+      if (!this.isSectionVisible('programs')) this.hideSection('programs');
 
       if (this.isSectionVisible('hero')) {
         await this.renderHeroSlides();
@@ -35,11 +38,9 @@ var App = {
         { id: 'about', el: 'about', render: 'renderAbout' },
         { id: 'stats', el: 'stats', render: 'renderStats' },
         { id: 'notices', el: 'notices', render: 'renderNotices' },
-        { id: 'programs', el: 'programs', render: 'renderPrograms' },
         { id: 'teachers', el: 'teachers', render: 'renderTeachers' },
         { id: 'staff', el: 'staff', render: 'renderStaff' },
-        { id: 'gallery', el: 'gallery', render: 'renderGallery' },
-        { id: 'events', el: 'events', render: 'renderEvents' },
+        { id: 'events', el: 'calendar', render: 'renderSchoolCalendar' },
         { id: 'testimonials', el: 'testimonials', render: 'renderTestimonials' },
         { id: 'admission', el: 'admission', render: 'renderAdmission' },
       ];
@@ -56,6 +57,7 @@ var App = {
       } else {
         this._lazyLoadSections(sections);
       }
+      if (this._handleHash) this._handleHash(true);
     } catch (e) {
       console.error('Error initializing app:', e);
     }
@@ -70,6 +72,15 @@ var App = {
   hideSection(sectionId) {
     const el = document.getElementById(sectionId);
     if (el) el.style.display = 'none';
+    if (sectionId === 'gallery') {
+      const act = document.getElementById('activitiesBoard');
+      if (act) act.style.display = 'none';
+    }
+    if (sectionId === 'programs') {
+      const blocks = document.querySelector('#about .blocks-row');
+      if (blocks) blocks.style.display = 'none';
+    }
+    document.querySelectorAll('a[href="#' + sectionId + '"]').forEach(function (a) { a.style.display = 'none'; });
   },
 
   _lazyLoadSections(sections) {
@@ -291,88 +302,180 @@ var App = {
     });
   },
 
-  renderNotices() { return DataStore.get('NOTICES').then(function (notices) {
-    notices = notices || [];
-    var container = document.getElementById('noticesList');
-    if (!container) return;
-    var display = notices.slice(0, 5);
-    container.innerHTML = display.map(function (n) {
-      return '<div class="notice-row">' +
-        '<span class="ndate">' + (n.date || '') + '</span>' +
-        '<span class="ntitle">' + (n.title || '') + ' <span class="nsnippet">' + (n.content || '') + '</span></span>' +
-        '<span class="nbadge ' + (n.priority || 'normal') + '">' + (n.priority || 'normal') + '</span>' +
-        '</div>';
-    }).join('');
-    this.renderAnnualPlan();
-  }.bind(this)); },
-
-  toggleAllNotices() {
-    DataStore.get('NOTICES').then(function (notices) {
-      notices = notices || [];
-      var container = document.getElementById('noticesList');
-      if (!container) return;
-      if (container.dataset.expanded === 'true') {
-        container.innerHTML = notices.slice(0, 5).map(function (n) {
-          return '<div class="notice-row"><span class="ndate">' + (n.date || '') + '</span><span class="ntitle">' + (n.title || '') + ' <span class="nsnippet">' + (n.content || '') + '</span></span><span class="nbadge ' + (n.priority || 'normal') + '">' + (n.priority || 'normal') + '</span></div>';
-        }).join('');
-        container.dataset.expanded = 'false';
-      } else {
-        container.innerHTML = notices.map(function (n) {
-          return '<div class="notice-row"><span class="ndate">' + (n.date || '') + '</span><span class="ntitle">' + (n.title || '') + ' <span class="nsnippet">' + (n.content || '') + '</span></span><span class="nbadge ' + (n.priority || 'normal') + '">' + (n.priority || 'normal') + '</span></div>';
-        }).join('');
-        container.dataset.expanded = 'true';
-      }
-    });
+  async renderNotices() {
+    await this.renderActivities();
   },
 
-  renderAnnualPlan() {
-    var planEl = document.getElementById('annualPlan');
-    var calEl = document.getElementById('nepaliCal');
-    if (!planEl || !calEl) return;
-    var bs = bsDateFromAd(new Date());
-    planEl.innerHTML =
-      '<div class="yp-header"><h3 class="yp-title">Annual Work Plan 2083</h3><div class="month-picker" id="monthPicker"></div></div>' +
-      '<div class="yp-body" id="ypBody"></div>';
-    var picker = document.getElementById('monthPicker');
-    picker.innerHTML = MONTH_ORDER.map(function (m, i) {
-      return '<button class="mon-btn" data-month="' + m + '" data-idx="' + i + '">' + m + '</button>';
-    }).join('');
-    this.renderBsCalendar(bs.month, bs.day);
-    this.showMonthActivities(MONTH_ORDER[bs.month]);
-    picker.querySelector('[data-idx="' + bs.month + '"]').classList.add('active');
-    var self = this;
-    picker.addEventListener('click', function (e) {
-      var btn = e.target.closest('.mon-btn');
-      if (!btn) return;
-      picker.querySelectorAll('.mon-btn').forEach(function (b) { b.classList.remove('active'); });
-      btn.classList.add('active');
-      self.showMonthActivities(btn.dataset.month);
-      self.renderBsCalendar(parseInt(btn.dataset.idx), -1);
-    });
-  },
-
-  renderBsCalendar(monthIdx, highlightDay) {
-    var container = document.getElementById('nepaliCal');
-    if (!container) return;
-    var grid = bsMonthGrid(monthIdx);
-    var bsMonthsFull = ['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
-    var adMonths = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    var enDays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    var monthName = bsMonthsFull[monthIdx];
-    var planItems = ANNUAL_PLAN[monthName] || [];
-    var holidays = (typeof BS_HOLIDAYS !== 'undefined' && BS_HOLIDAYS[monthName]) || [];
-    function typeClass(activity) {
-      if (/vacation|holiday/i.test(activity)) return 'cal-holiday';
-      if (/exam|test|terminal|pre-board|examination/i.test(activity)) return 'cal-exam';
-      if (/meeting|staff/i.test(activity)) return 'cal-meeting';
-      if (/sports|athletics|shield/i.test(activity)) return 'cal-sports';
-      if (/competition|contest|speech|quiz|dance|spelling|race|drawing|handwriting|essay|debate/i.test(activity)) return 'cal-competition';
-      if (/celebration|felicitation|prize|assembly|school.?day|result|closing|farewell|graduation/i.test(activity)) return 'cal-celebration';
-      if (/tour|trip|visit/i.test(activity)) return 'cal-tour';
-      if (/admission|registration|record|iemis|audit/i.test(activity)) return 'cal-admin';
-      return 'cal-regular';
+  activityAlbums() {
+    var seeded = typeof galleryData !== 'undefined' ? galleryData : [];
+    function seededCat(cat) {
+      return seeded.filter(function (g) { return g.category === cat; })
+        .map(function (g) { return { src: g.src, caption: g.caption || '' }; });
     }
-    var typeLabels = {
+    function hero(file, caption) {
+      return { src: 'assets/images/Hero%20session/' + file, caption: caption };
+    }
+    return [
+      { key: 'friday', label: 'Friday Programs', icon: 'fas fa-calendar-day',
+        desc: 'Weekly Friday assemblies, cultural programs, dance and school gatherings.',
+        uploadCategory: 'friday',
+        photos: [
+          hero('6.Assembly2.webp', 'Friday Morning Assembly'),
+          hero('3.cultural%20program.webp', 'Cultural Program'),
+          hero('4.Dance.webp', 'Student Dance Performance'),
+          hero('11.received_1291402895769120.webp', 'School Program'),
+          hero('12.received_1779110516064862.webp', 'School Program')
+        ] },
+      { key: 'lab', label: 'Lab Works', icon: 'fas fa-flask',
+        desc: 'Computer lab sessions, smartboard learning and technical block activities.',
+        uploadCategory: 'lab', photos: seededCat('lab') },
+      { key: 'interhouse', label: 'Inter-house Competitions', icon: 'fas fa-trophy',
+        desc: 'Inter-house sports, quiz, speech, dance and drawing competitions.',
+        uploadCategory: 'interhouse',
+        photos: [
+          hero('4.Dance.webp', 'Dance Performance Highlights'),
+          hero('3.cultural%20program.webp', 'Cultural Competition Highlights'),
+          hero('9.IMG20250902140059.webp', 'Outdoor School Activities')
+        ] },
+      { key: 'articles', label: 'Student Articles', icon: 'fas fa-newspaper',
+        desc: 'Essays, reports and articles written by our students.',
+        uploadCategory: 'articles', photos: [] },
+      { key: 'drawings', label: 'Student Drawings', icon: 'fas fa-palette',
+        desc: 'Drawings, paintings and artwork created by students.',
+        uploadCategory: 'drawings', photos: [] },
+      { key: 'poems', label: 'Poems & Stories', icon: 'fas fa-book-open',
+        desc: 'Original poems, stories and creative writing by students.',
+        uploadCategory: 'poems', photos: [] },
+      { key: 'graduation', label: 'Farewell & Graduation', icon: 'fas fa-user-graduate',
+        desc: 'SEE and SLC farewell programs honoring our graduates.',
+        uploadCategory: 'graduation', photos: seededCat('graduation') },
+      { key: 'trip', label: 'School Trips', icon: 'fas fa-bus',
+        desc: 'Educational tours and excursions beyond the classroom.',
+        uploadCategory: 'trip', photos: seededCat('trip') },
+      { key: 'events', label: 'More Activities', icon: 'fas fa-images',
+        desc: 'Classroom, campus and community activities from across the school.',
+        uploadCategory: 'events', photos: seededCat('events') }
+    ];
+  },
+
+  async renderActivities() {
+    var root = document.getElementById('activitiesBoard');
+    if (!root) return;
+    var gallery = [], events = [];
+    try { gallery = await DataStore.get('GALLERY') || []; } catch (e) {}
+    try { events = await DataStore.get('EVENTS') || []; } catch (e) {}
+    var byCat = {};
+    function pushCat(cat, photo) {
+      if (!photo.src) return;
+      if (!byCat[cat]) byCat[cat] = [];
+      byCat[cat].push(photo);
+    }
+    (Array.isArray(gallery) ? gallery : []).forEach(function (g) {
+      pushCat(g.category || '', { src: g.src || g.image_url || '', caption: g.caption || '' });
+    });
+    (Array.isArray(events) ? events : []).forEach(function (e) {
+      if (!e.image_url) return;
+      var text = (e.title || '') + ' ' + (e.description || '');
+      var cat = /friday|assembly/i.test(text) ? 'friday'
+        : /inter.?house|competition|sports|quiz/i.test(text) ? 'interhouse'
+        : /lab|computer/i.test(text) ? 'lab'
+        : /article|essay/i.test(text) ? 'articles'
+        : /drawing|art|paint/i.test(text) ? 'drawings'
+        : /poem|story/i.test(text) ? 'poems' : 'events';
+      pushCat(cat, { src: e.image_url, caption: e.title || 'School Activity' });
+    });
+    var albums = this.activityAlbums();
+    albums.forEach(function (a) {
+      a.photos = a.photos.concat(byCat[a.uploadCategory] || []);
+      var seen = {};
+      a.photos = a.photos.filter(function (p) {
+        if (!p.src || seen[p.src]) return false;
+        seen[p.src] = true;
+        return true;
+      });
+    });
+    this._activityAlbums = albums;
+    if (!albums.some(function (a) { return a.key === this._activityTab; }.bind(this))) {
+      this._activityTab = 'friday';
+    }
+    this.renderActivitiesView();
+    if (!root._actBound) {
+      root._actBound = true;
+      root.addEventListener('click', function (e) {
+        var tab = e.target.closest('[data-act-tab]');
+        if (tab) {
+          App._activityTab = tab.dataset.actTab;
+          App.renderActivitiesView();
+          return;
+        }
+        var card = e.target.closest('[data-act-index]');
+        if (!card) return;
+        var album = (App._activityAlbums || []).find(function (a) { return a.key === App._activityTab; });
+        if (!album || !album.photos.length) return;
+        var idx = parseInt(card.dataset.actIndex, 10) || 0;
+        var photo = album.photos[idx];
+        if (!photo) return;
+        window._galleryImages = album.photos;
+        openLightbox(photo.src, photo.caption, idx);
+      });
+    }
+  },
+
+  renderActivitiesView() {
+    var root = document.getElementById('activitiesBoard');
+    var albums = this._activityAlbums || [];
+    if (!root || !albums.length) return;
+    var album = albums.find(function (a) { return a.key === App._activityTab; }) || albums[0];
+    var photos = album.photos || [];
+    var tabs = albums.map(function (a) {
+      var active = a.key === album.key;
+      return '<button type="button" class="act-tab' + (active ? ' active' : '') + '" role="tab" data-act-tab="' + a.key + '" aria-selected="' + active + '">' +
+        '<i class="' + a.icon + '"></i><span>' + App.escapeHtml(a.label) + '</span><span class="act-tab-count">' + a.photos.length + '</span></button>';
+    }).join('');
+    var body;
+    if (photos.length) {
+      body = '<div class="act-grid">' + photos.map(function (p, i) {
+        return '<button type="button" class="act-card" data-act-index="' + i + '" aria-label="View ' + App.escapeHtml(p.caption || album.label) + '">' +
+          '<img src="' + App.escapeHtml(p.src) + '" alt="' + App.escapeHtml(p.caption || album.label) + '" loading="lazy">' +
+          (p.caption ? '<span class="act-caption">' + App.escapeHtml(p.caption) + '</span>' : '') +
+          '</button>';
+      }).join('') + '</div>';
+      if (['interhouse', 'articles', 'drawings', 'poems'].indexOf(album.key) > -1) {
+        body += '<p class="act-upload-hint"><i class="fas fa-circle-info"></i> More photos or student work? Add them in <strong>Admin → Gallery</strong> using the <strong>' + App.escapeHtml(album.label) + '</strong> category.</p>';
+      }
+    } else {
+      body = '<div class="act-empty"><i class="' + album.icon + '"></i><h4>No ' + App.escapeHtml(album.label.toLowerCase()) + ' published yet</h4>' +
+        '<p>' + App.escapeHtml(album.desc) + '</p>' +
+        '<p class="act-empty-hint">Upload scanned or photographed items in <strong>Admin → Gallery</strong>, choose the <strong>' + App.escapeHtml(album.label) + '</strong> category, and they will appear here.</p></div>';
+    }
+    root.innerHTML = '<div class="act-tabs" role="tablist" aria-label="School activity categories">' + tabs + '</div>' +
+      '<div class="act-panel" role="tabpanel">' +
+        '<div class="act-intro"><i class="' + album.icon + '"></i><div><h3>' + App.escapeHtml(album.label) + '</h3><p>' + App.escapeHtml(album.desc) + '</p></div>' +
+        '<span class="act-count">' + photos.length + (photos.length === 1 ? ' item' : ' items') + '</span></div>' +
+        body +
+      '</div>';
+  },
+
+  escapeHtml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  },
+
+  calendarTypeClass(activity) {
+    if (/vacation|holiday/i.test(activity)) return 'cal-holiday';
+    if (/exam|test|terminal|pre-board|examination/i.test(activity)) return 'cal-exam';
+    if (/meeting|staff/i.test(activity)) return 'cal-meeting';
+    if (/sports|athletics|shield/i.test(activity)) return 'cal-sports';
+    if (/competition|contest|speech|quiz|dance|spelling|race|drawing|handwriting|essay|debate/i.test(activity)) return 'cal-competition';
+    if (/celebration|felicitation|prize|assembly|school.?day|result|closing|farewell|graduation/i.test(activity)) return 'cal-celebration';
+    if (/tour|trip|visit/i.test(activity)) return 'cal-tour';
+    if (/admission|registration|record|iemis|audit/i.test(activity)) return 'cal-admin';
+    return 'cal-regular';
+  },
+
+  calendarTypeMeta(tc) {
+    var labels = {
       'cal-holiday': { abbr: 'HL', icon: '🏖', label: 'Holiday', cls: 'cal-badge-holiday' },
       'cal-exam': { abbr: 'EX', icon: '📝', label: 'Exam', cls: 'cal-badge-exam' },
       'cal-meeting': { abbr: 'MT', icon: '📋', label: 'Meeting', cls: 'cal-badge-meeting' },
@@ -381,151 +484,23 @@ var App = {
       'cal-sports': { abbr: 'SP', icon: '⚽', label: 'Sports', cls: 'cal-badge-sports' },
       'cal-tour': { abbr: 'TR', icon: '🚌', label: 'Tour', cls: 'cal-badge-tour' },
       'cal-admin': { abbr: 'AD', icon: '📁', label: 'Admin', cls: 'cal-badge-admin' },
-      'cal-regular': { abbr: '', icon: '', label: '', cls: '' }
+      'cal-regular': { abbr: '', icon: '', label: 'Program', cls: '' }
     };
-    var dayTypes = {};
-    planItems.forEach(function (a) {
-      var dateStr = a.date;
-      var tc = typeClass(a.activity);
-      var isRange = dateStr.indexOf('-') > -1 || dateStr.indexOf('\u2013') > -1;
-      var isLast = dateStr.indexOf('Last') > -1;
-      function mark(d, pos) { if (d >= 1 && d <= BS_MONTH_DAYS[monthIdx]) { if (!dayTypes[d]) dayTypes[d] = []; dayTypes[d].push({ type: tc, label: a.activity, pos: pos || '' }); } }
-      if (isLast) {
-        var last = {};
-        for (var w = grid.length - 1; w >= 0; w--)
-          for (var d = grid[w].length - 1; d >= 0; d--)
-            if (grid[w][d].bs && !last[grid[w][d].dow]) last[grid[w][d].dow] = grid[w][d].bs;
-        if (last[3]) mark(last[3]); if (last[4]) mark(last[4]);
-        return;
-      }
-      if (dateStr.indexOf('From') > -1) { var p = dateStr.match(/(\d+)/g); if (p) mark(parseInt(p[0])); return; }
-      if (dateStr.indexOf('As per') > -1) return;
-      if (isRange) { var pts = dateStr.match(/(\d+)/g); if (pts) { var f = parseInt(pts[0]), t = parseInt(pts[1]||pts[0]); for (var d = f; d <= t; d++) mark(d, d === f ? 'start' : (d === t ? 'end' : 'mid')); } return; }
-      var pts = dateStr.match(/(\d+)/g);
-      if (pts) mark(parseInt(pts[0]));
-    });
-    holidays.forEach(function (h) {
-      if (h.day < 1 || h.day > BS_MONTH_DAYS[monthIdx]) return;
-      if (!dayTypes[h.day]) dayTypes[h.day] = [];
-      dayTypes[h.day].push({ type: 'cal-holiday', label: h.name, pos: '', fest: true });
-    });
-    container.innerHTML =
-      '<div class="cal-head"><span class="cal-month">' + monthName + ' ' + BS_YEAR + '</span><span class="cal-head-sub">' + planItems.length + ' activities' + (holidays.length ? ' · ' + holidays.length + ' holidays' : '') + '</span></div>' +
-      '<div class="cal-dows">' + enDays.map(function (d) { return '<span class="cal-dow">' + d + '</span>'; }).join('') + '</div>' +
-      '<div class="cal-grid">' + grid.map(function (week) {
-        return week.map(function (c) {
-          if (!c.bs) return '<span class="cal-empty"></span>';
-          var cls = 'cal-cell';
-          if (c.bs === highlightDay) cls += ' cal-today';
-          if (c.dow === 0) cls += ' cal-sun';
-          if (c.dow === 6) cls += ' cal-sat';
-          var dt = dayTypes[c.bs];
-          var hasHoliday = dt && dt.some(function(x){ return x.type === 'cal-holiday'; });
-          var topType = 'cal-regular';
-          if (dt) {
-            if (hasHoliday) topType = 'cal-holiday';
-            else {
-              var rank = ['cal-exam','cal-meeting','cal-competition','cal-celebration','cal-sports','cal-tour','cal-admin','cal-regular'];
-              for (var r = 0; r < rank.length; r++) { if (dt.some(function(x){ return x.type === rank[r]; })) { topType = rank[r]; break; } }
-            }
-            cls += ' ' + topType;
-            var isStart = dt.some(function(x){ return x.pos === 'start'; });
-            var isEnd = dt.some(function(x){ return x.pos === 'end'; });
-            if (isStart) cls += ' cal-range-start';
-            if (isEnd) cls += ' cal-range-end';
-          }
-          var tip = dt ? dt.map(function(x){ return x.label; }).join('; ') : '';
-          var tl = typeLabels[topType] || { abbr: '', icon: '', label: '', cls: '' };
-          var festName = dt ? dt.filter(function(x){ return x.fest; }).map(function(x){ return x.label; }).join(' / ') : '';
-          var badgeHtml = '';
-          if (dt && (festName || tl.abbr)) {
-            badgeHtml = '<span class="cal-badge ' + (festName ? 'cal-badge-holiday' : tl.cls) + '"' + (festName && tip ? ' title="' + tip + '"' : '') + '>' + (tl.icon ? tl.icon + ' ' : '') + (festName || tl.label) + '</span>';
-          }
-          return '<span class="' + cls + '"' + (tip && !festName ? ' title="' + tip + '"' : '') + '>' + badgeHtml + '<span class="cal-bs">' + c.bs + '</span><span class="cal-ad">' + c.ad.split('/')[0] + ' ' + adMonths[parseInt(c.ad.split('/')[1])-1] + '</span></span>';
-        }).join('');
-      }).join('') + '</div>' +
-      '<div class="cal-legend"><span><span class="leg-dot leg-holiday"></span>Holiday</span><span><span class="leg-dot leg-exam"></span>Exam</span><span><span class="leg-dot leg-meeting"></span>Meeting</span><span><span class="leg-dot leg-competition"></span>Event</span><span><span class="leg-dot leg-celebration"></span>Celebration</span><span><span class="leg-dot leg-sports"></span>Sports</span></div>';
+    return labels[tc] || labels['cal-regular'];
   },
 
-  showMonthActivities(month) {
-    var container = document.getElementById('ypBody');
-    if (!container) return;
-    var items = ANNUAL_PLAN[month] || [];
-    var holidays = (typeof BS_HOLIDAYS !== 'undefined' && BS_HOLIDAYS[month]) || [];
-    if (!items.length && !holidays.length) {
-      container.innerHTML = '<p class="yp-empty">No activities for ' + month + '.</p>';
-      return;
-    }
-    var monthIdx = MONTH_ORDER.indexOf(month);
-    var grid = monthIdx >= 0 ? bsMonthGrid(monthIdx) : [];
-    function ordinal(n) {
-      var sfx = 'th';
-      if (n % 10 === 1 && n % 100 !== 11) sfx = 'st';
-      else if (n % 10 === 2 && n % 100 !== 12) sfx = 'nd';
-      else if (n % 10 === 3 && n % 100 !== 13) sfx = 'rd';
-      return n + sfx;
-    }
-    function lastWeekday(dow) {
-      for (var w = grid.length - 1; w >= 0; w--)
-        for (var d = grid[w].length - 1; d >= 0; d--)
-          if (grid[w][d].bs && grid[w][d].dow === dow) return grid[w][d].bs;
-      return 99;
-    }
-    function startDay(dateStr) {
-      var m = dateStr.match(/(\d+)/g);
-      if (m && m.length) return parseInt(m[0], 10);
-      if (/last/i.test(dateStr)) return Math.min(lastWeekday(3), lastWeekday(4));
-      return 99;
-    }
-    function holidayCard(h) {
-      return '<div class="yp-card yp-holiday"><span class="yp-date">' + ordinal(h.day) + '</span><div class="yp-body-inner"><span class="yp-activity">' + h.name + '</span><span class="yp-meta">National Holiday</span></div></div>';
-    }
-    function programCard(a) {
-      var act = a.activity;
-      var cls = 'yp-card';
-      if (/vacation|holiday/i.test(act)) cls += ' yp-holiday';
-      else if (/exam|test|terminal|pre-board/i.test(act)) cls += ' yp-exam';
-      else if (/competition|contest|speech|quiz|dance|spelling|race|drawing|handwriting|essay/i.test(act)) cls += ' yp-event';
-      else if (/meeting|staff/i.test(act)) cls += ' yp-meeting';
-      else cls += ' yp-regular';
-      var meta = 'School Annual Program';
-      if (a.responsible && a.responsible !== '\u2014' && a.responsible !== '-') meta += ' · ' + a.responsible;
-      return '<div class="' + cls + '"><span class="yp-date">' + a.date + '</span><div class="yp-body-inner"><span class="yp-activity">' + act + '</span>' + '<span class="yp-meta">' + meta + '</span>' + '</div></div>';
-    }
-    var cards = [];
-    holidays.forEach(function (h) { cards.push({ key: h.day, holiday: true, html: holidayCard(h) }); });
-    var itemKeys = items.map(function (a) { return startDay(a.date); });
-    var nextKey = 99;
-    for (var k = itemKeys.length - 1; k >= 0; k--) {
-      if (itemKeys[k] < 99) nextKey = itemKeys[k];
-      else if (nextKey < 99) itemKeys[k] = nextKey;
-    }
-    items.forEach(function (a, i) { cards.push({ key: itemKeys[i], holiday: false, html: programCard(a) }); });
-    cards.sort(function (x, y) { return x.key - y.key || (x.holiday === y.holiday ? 0 : (x.holiday ? -1 : 1)); });
-    container.innerHTML = cards.map(function (c) { return c.html; }).join('');
+  ordinalBsDay(n) {
+    var sfx = 'th';
+    if (n % 10 === 1 && n % 100 !== 11) sfx = 'st';
+    else if (n % 10 === 2 && n % 100 !== 12) sfx = 'nd';
+    else if (n % 10 === 3 && n % 100 !== 13) sfx = 'rd';
+    return n + sfx;
   },
 
-  renderPrograms() { return DataStore.get('PROGRAMS').then(function (programs) {
-    programs = programs || [];
-    var general = programs.filter(function (p) { return p.type !== 'technical' && p.visible !== false; });
-    var technical = programs.filter(function (p) { return p.type === 'technical' && p.visible !== false; });
-    var container = document.getElementById('programsContent');
-    if (!container) return;
-    container.innerHTML = '<div class="programs-content active" id="programsGeneral"><div class="program-banner"><img src="assets/images/General%20Block.webp" alt="General Block" loading="lazy"><div class="program-banner-text"><h3>General Block</h3><p>ECD to Grade 12 \u2014 Comprehensive education</p></div></div><div class="programs-grid">' + general.map(function (p) {
-      return '<div class="program-card"><h4>' + (p.name || '') + '</h4><p>' + (p.description || '') + '</p></div>';
-    }).join('') + '</div></div><div class="programs-content" id="programsTechnical"><div class="program-banner"><img src="assets/images/Technical%20Block.webp" alt="Technical Block" loading="lazy"><div class="program-banner-text"><h3>Technical Block</h3><p>Computer Engineering Program (Grade 9-12)</p></div></div><div class="programs-grid">' + technical.map(function (p) {
-      return '<div class="program-card"><h4>' + (p.name || '') + '</h4><p>' + (p.description || '') + '</p></div>';
-    }).join('') + '</div></div>';
-    document.querySelectorAll('.tab-btn').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
-        btn.classList.add('active');
-        document.querySelectorAll('.programs-content').forEach(function (c) { c.classList.remove('active'); });
-        var target = document.getElementById('programs' + btn.dataset.tab.charAt(0).toUpperCase() + btn.dataset.tab.slice(1));
-        if (target) target.classList.add('active');
-      });
-    });
-  }); },
+  formatAdDate(date) {
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return date.getUTCDate() + ' ' + months[date.getUTCMonth()] + ' ' + date.getUTCFullYear();
+  },
 
   renderTeachers() { return DataStore.get('TEACHERS').then(function (teachers) {
     teachers = teachers || [];
@@ -555,54 +530,290 @@ var App = {
     initMarqueeNav(container, 'staff', staff.length);
   }); },
 
-  renderGallery() { return DataStore.get('GALLERY').then(function (gallery) {
-    var container = document.getElementById('galleryGrid');
-    if (!container) return;
-    var seeded = typeof galleryData !== 'undefined' ? galleryData : [];
-    gallery = gallery || [];
-    var known = {};
-    seeded.forEach(function (g) { known[g.id || g.src] = true; });
-    var extras = gallery.filter(function (g) { return !known[g.id || g.src]; });
-    this.renderGalleryImages(seeded.concat(extras));
-  }).catch(function () {
-    var container = document.getElementById('galleryGrid');
-    if (container && typeof galleryData !== 'undefined') this.renderGalleryImages(galleryData);
-  }.bind(this)); },
-
-  renderGalleryImages(images) {
-    var container = document.getElementById('galleryGrid');
-    if (!container) return;
-    if (!images || images.length === 0) {
-      container.innerHTML = '<p style="text-align:center;padding:40px;color:var(--text-muted);font-size:1.1rem;">No images in this collection</p>';
-      return;
+  topCalendarType(items) {
+    if (!items || !items.length) return 'cal-regular';
+    if (items.some(function (x) { return x.type === 'cal-holiday'; })) return 'cal-holiday';
+    var rank = ['cal-exam','cal-meeting','cal-competition','cal-celebration','cal-sports','cal-tour','cal-admin','cal-regular'];
+    for (var r = 0; r < rank.length; r++) {
+      if (items.some(function (x) { return x.type === rank[r]; })) return rank[r];
     }
-    window._galleryImages = images;
-    var cards = images.map(function (img, i) {
-      var src = img.src || img.image_url || '';
-      var alt = (img.caption || 'Gallery').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-      var dataSrc = src.replace(/'/g,'%27').replace(/"/g,'%22');
-      var dataCap = (img.caption || '').replace(/'/g,'%27').replace(/"/g,'%22');
-      return '<div class="gallery-item" onclick="openLightbox(\'' + dataSrc + '\',\'' + dataCap + '\',' + i + ')"><img src="' + src.replace(/"/g,'&quot;') + '" alt="' + alt + '" loading="lazy"></div>';
-    }).join('');
-    container.innerHTML = '<div class="gallery-track">' + cards + cards + '</div>';
-    var lbPrev = document.getElementById('lbPrev');
-    var lbNext = document.getElementById('lbNext');
-    if (lbPrev) lbPrev.style.display = images.length > 1 ? '' : 'none';
-    if (lbNext) lbNext.style.display = images.length > 1 ? '' : 'none';
-    initMarqueeNav(container, 'gallery', images.length);
+    return 'cal-regular';
   },
 
-  renderEvents() { return DataStore.get('EVENTS').then(function (events) {
-    events = events || [];
-    var container = document.getElementById('eventsTimeline');
+  parsePlanDate(dateStr, daysInMonth, grid) {
+    var s = String(dateStr || '').trim();
+    if (!s || s === '-' || /as per/i.test(s)) return null;
+    if (/last/i.test(s)) {
+      var dowMap = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+      var dows = (s.match(/\b(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/gi) || []).map(function (x) { return dowMap[x.toLowerCase()]; });
+      if (!dows.length) dows = [3, 4];
+      var lastDays = [];
+      dows.forEach(function (dow) {
+        for (var w = grid.length - 1; w >= 0; w--) {
+          for (var d = grid[w].length - 1; d >= 0; d--) {
+            if (grid[w][d].bs && grid[w][d].dow === dow) {
+              if (grid[w][d].bs >= 1 && grid[w][d].bs <= daysInMonth) lastDays.push(grid[w][d].bs);
+              return;
+            }
+          }
+        }
+      });
+      return lastDays.length ? { days: lastDays, display: s } : null;
+    }
+    var nums = s.match(/(\d+)/g);
+    if (!nums || !nums.length) return null;
+    var start = parseInt(nums[0], 10);
+    if (/from|within/i.test(s)) return start >= 1 && start <= daysInMonth ? { days: [start], display: s } : null;
+    var end = parseInt(nums[1] || nums[0], 10);
+    var days = [];
+    for (var d = start; d <= Math.min(end, daysInMonth); d++) days.push(d);
+    return days.length ? { days: days, display: s } : null;
+  },
+
+  buildMonthCalendar(monthIdx) {
+    var monthName = MONTH_ORDER[monthIdx];
+    var grid = bsMonthGrid(monthIdx);
+    var daysInMonth = BS_MONTH_DAYS[monthIdx];
+    var planItems = ANNUAL_PLAN[monthName] || [];
+    var holidays = (typeof BS_HOLIDAYS !== 'undefined' && BS_HOLIDAYS[monthName]) || [];
+    var dayMap = {};
+    var monthEvents = [];
+    function add(day, entry) {
+      if (day < 1 || day > daysInMonth) return;
+      if (!dayMap[day]) dayMap[day] = [];
+      dayMap[day].push(entry);
+    }
+    planItems.forEach(function (a) {
+      var parsed = App.parsePlanDate(a.date, daysInMonth, grid);
+      var tc = App.calendarTypeClass(a.activity || '');
+      var item = {
+        type: tc,
+        title: a.activity || '',
+        dateLabel: a.date || '-',
+        responsible: a.responsible || '',
+        remarks: a.remarks || '',
+        kind: 'program',
+        source: 'Annual Work Plan 2083',
+        pos: ''
+      };
+      var days = parsed ? parsed.days : [];
+      monthEvents.push(Object.assign({ startDay: days.length ? days[0] : 99 }, item));
+      days.forEach(function (d, i) {
+        add(d, Object.assign({}, item, {
+          pos: days.length > 1 ? (i === 0 ? 'start' : (i === days.length - 1 ? 'end' : 'mid')) : ''
+        }));
+      });
+    });
+    holidays.forEach(function (h) {
+      var entry = {
+        type: 'cal-holiday',
+        title: h.name,
+        dateLabel: App.ordinalBsDay(h.day) + ' ' + monthName + ' ' + BS_YEAR,
+        responsible: '',
+        remarks: 'National holiday / festival',
+        kind: 'holiday',
+        source: '2083 Holiday Calendar',
+        pos: '',
+        fest: true
+      };
+      add(h.day, entry);
+      monthEvents.push(Object.assign({ startDay: h.day }, entry));
+    });
+    (this._calendarEvents || []).forEach(function (e) {
+      var d = e.date ? new Date(e.date) : null;
+      if (!d || isNaN(d.getTime())) return;
+      var bs = typeof adToBs === 'function' ? adToBs(d) : null;
+      if (!bs || bs.year !== BS_YEAR || bs.month !== monthIdx + 1) return;
+      var title = e.title || 'School Event';
+      var entry = {
+        type: App.calendarTypeClass(title + ' ' + (e.description || '')),
+        title: title,
+        dateLabel: App.ordinalBsDay(bs.day) + ' ' + monthName + ' ' + BS_YEAR,
+        responsible: '',
+        remarks: e.description || '',
+        kind: 'event',
+        source: 'School Event',
+        pos: ''
+      };
+      add(bs.day, entry);
+      monthEvents.push(Object.assign({ startDay: bs.day }, entry));
+    });
+    monthEvents.sort(function (a, b) { return a.startDay - b.startDay; });
+    return { monthIdx: monthIdx, monthName: monthName, grid: grid, dayMap: dayMap, monthEvents: monthEvents, planItems: planItems, holidays: holidays };
+  },
+
+  async renderSchoolCalendar() {
+    var container = document.getElementById('schoolCalendar');
     if (!container) return;
-    container.innerHTML = events.map(function (e, i) {
-      var date = new Date(e.date);
-      var months = ['Baisakh', 'Jestha', 'Ashadh', 'Shrawan', 'Bhadra', 'Ashwin', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
-      var bs = NepaliDate.convertToBS ? NepaliDate.convertToBS(date) : { day: date.getDate(), month: date.getMonth() + 1 };
-      return '<div class="event-item"><span class="event-dot"></span><div class="event-date">' + bs.day + ' ' + months[bs.month - 1] + '</div><h3 class="event-title">' + (e.title || '') + '</h3><p class="event-desc">' + (e.description || '') + '</p></div>';
+    var events = [];
+    try { events = await DataStore.get('EVENTS') || []; } catch (e) {}
+    this._calendarEvents = Array.isArray(events) ? events : [];
+    if (this._calDay == null) {
+      var today = bsDateFromAd(new Date());
+      this._calMonth = today.year === BS_YEAR ? today.month : 0;
+      this._calDay = today.year === BS_YEAR ? today.day : 1;
+    }
+    this.renderSchoolCalendarView();
+  },
+
+  renderSchoolCalendarView() {
+    var container = document.getElementById('schoolCalendar');
+    if (!container || typeof MONTH_ORDER === 'undefined') return;
+    var self = this;
+    var data = this.buildMonthCalendar(this._calMonth);
+    this._calMonthData = data;
+    var today = bsDateFromAd(new Date());
+    var isTodayMonth = today.year === BS_YEAR && today.month === this._calMonth;
+    var enDays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    var adMonths = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var monthOptions = MONTH_ORDER.map(function (m, i) {
+      return '<option value="' + i + '"' + (i === self._calMonth ? ' selected' : '') + '>' + m + ' ' + BS_YEAR + '</option>';
     }).join('');
-  }); },
+    var gridHtml = data.grid.map(function (week) {
+      return week.map(function (c) {
+        if (!c.bs) return '<span class="sc-empty" aria-hidden="true"></span>';
+        var items = data.dayMap[c.bs] || [];
+        var topType = App.topCalendarType(items);
+        var cls = 'sc-cell ' + topType;
+        if (c.dow === 0) cls += ' cal-sun';
+        if (c.dow === 6) cls += ' cal-sat';
+        if (isTodayMonth && c.bs === today.day) cls += ' sc-today';
+        if (c.bs === self._calDay) cls += ' sc-selected';
+        if (items.some(function (x) { return x.pos === 'start'; })) cls += ' cal-range-start';
+        if (items.some(function (x) { return x.pos === 'end'; })) cls += ' cal-range-end';
+        var meta = App.calendarTypeMeta(topType);
+        var fest = items.filter(function (x) { return x.fest; }).map(function (x) { return x.title; }).join(' / ');
+        var label = fest || (meta.abbr ? meta.label : '');
+        var badge = label ? '<span class="cal-badge sc-badge ' + (fest ? 'cal-badge-holiday' : meta.cls) + '">' + App.escapeHtml(label) + '</span>' : '';
+        var more = items.length > 1 ? '<span class="sc-more" aria-hidden="true">+' + (items.length - 1) + '</span>' : '';
+        var aria = App.ordinalBsDay(c.bs) + ' ' + data.monthName + ' ' + BS_YEAR + ', ' + (items.length ? items.map(function (x) { return x.title; }).join('; ') : 'no scheduled programs');
+        return '<button type="button" class="' + cls + '" data-sc-day="' + c.bs + '" aria-pressed="' + (c.bs === self._calDay ? 'true' : 'false') + '" aria-label="' + App.escapeHtml(aria) + '">' +
+          '<span class="sc-bs">' + c.bs + '</span><span class="sc-ad">' + c.ad.split('/')[0] + ' ' + adMonths[parseInt(c.ad.split('/')[1], 10) - 1] + '</span>' + badge + more + '</button>';
+      }).join('');
+    }).join('');
+    container.innerHTML =
+      '<div class="sc-toolbar">' +
+        '<div class="sc-month-nav"><button type="button" class="sc-nav-btn" data-cal-nav="-1" aria-label="Previous month"><i class="fas fa-chevron-left"></i></button>' +
+        '<select id="scMonthSelect" class="sc-month-select" aria-label="Choose Nepali month">' + monthOptions + '</select>' +
+        '<button type="button" class="sc-nav-btn" data-cal-nav="1" aria-label="Next month"><i class="fas fa-chevron-right"></i></button></div>' +
+        '<button type="button" class="sc-today-btn" data-cal-today><i class="fas fa-calendar-day"></i> Today</button>' +
+      '</div>' +
+      '<div class="sc-layout">' +
+        '<div class="sc-calendar">' +
+          '<div class="sc-dows">' + enDays.map(function (d) { return '<span class="sc-dow">' + d + '</span>'; }).join('') + '</div>' +
+          '<div class="sc-grid">' + gridHtml + '</div>' +
+          '<div class="cal-legend"><span><span class="leg-dot leg-holiday"></span>Holiday</span><span><span class="leg-dot leg-exam"></span>Exam</span><span><span class="leg-dot leg-meeting"></span>Meeting</span><span><span class="leg-dot leg-competition"></span>Event</span><span><span class="leg-dot leg-celebration"></span>Celebration</span><span><span class="leg-dot leg-sports"></span>Sports</span></div>' +
+        '</div>' +
+        '<aside class="sc-detail" id="scDayDetails" aria-live="polite"></aside>' +
+      '</div>' +
+      '<div class="sc-programs" id="scMonthPrograms"></div>';
+    this.renderCalendarDayDetails();
+    this.renderCalendarMonthPrograms();
+    if (!container._scBound) {
+      container._scBound = true;
+      container.addEventListener('click', function (e) {
+        var nav = e.target.closest('[data-cal-nav]');
+        if (nav) { App.changeCalendarMonth(parseInt(nav.dataset.calNav, 10)); return; }
+        if (e.target.closest('[data-cal-today]')) { App.goToCalendarToday(); return; }
+        var dayBtn = e.target.closest('[data-sc-day]');
+        if (dayBtn) {
+          var fromPrograms = !!dayBtn.closest('#scMonthPrograms');
+          App.openCalendarDay(App._calMonth, parseInt(dayBtn.dataset.scDay, 10), false);
+          if (fromPrograms) App.scrollToCalendarDetails();
+        }
+      });
+      container.addEventListener('change', function (e) {
+        if (e.target.id === 'scMonthSelect') {
+          App._calMonth = parseInt(e.target.value, 10) || 0;
+          App._calDay = 1;
+          App.renderSchoolCalendarView();
+        }
+      });
+    }
+  },
+
+  changeCalendarMonth(dir) {
+    this._calMonth = (this._calMonth + dir + 12) % 12;
+    this._calDay = Math.min(this._calDay || 1, BS_MONTH_DAYS[this._calMonth]);
+    this.renderSchoolCalendarView();
+  },
+
+  goToCalendarToday() {
+    var today = bsDateFromAd(new Date());
+    this._calMonth = today.year === BS_YEAR ? today.month : 0;
+    this._calDay = today.year === BS_YEAR ? today.day : 1;
+    this.renderSchoolCalendarView();
+  },
+
+  openCalendarDay(monthIdx, day, scroll) {
+    var month = Math.max(0, Math.min(11, parseInt(monthIdx, 10) || 0));
+    this._calMonth = month;
+    this._calDay = Math.max(1, Math.min(BS_MONTH_DAYS[month], parseInt(day, 10) || 1));
+    if (!this._calendarEvents) this._calendarEvents = [];
+    this.renderSchoolCalendarView();
+    if (scroll) this.scrollToSection('calendar');
+  },
+
+  scrollToCalendarDetails() {
+    var el = document.getElementById('scDayDetails');
+    if (!el) return;
+    var header = document.getElementById('header');
+    var offset = (header ? header.offsetHeight : 72) + 16;
+    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset), behavior: 'smooth' });
+  },
+
+  renderCalendarDayDetails() {
+    var el = document.getElementById('scDayDetails');
+    var data = this._calMonthData;
+    if (!el || !data) return;
+    var day = this._calDay;
+    var items = data.dayMap[day] || [];
+    var ad = typeof bsToAd === 'function' ? bsToAd({ year: BS_YEAR, month: data.monthIdx + 1, day: day }) : null;
+    var today = bsDateFromAd(new Date());
+    var isToday = today.year === BS_YEAR && today.month === data.monthIdx && today.day === day;
+    var html = '<div class="sc-detail-head"><div>' +
+      '<span class="sc-kicker">' + (isToday ? 'Today · ' : '') + 'Selected Date</span>' +
+      '<h3>' + App.ordinalBsDay(day) + ' ' + data.monthName + ' ' + BS_YEAR + '</h3>' +
+      '<p class="sc-ad-full">' + (ad ? App.escapeHtml(App.formatAdDate(ad) + ' · ' + BS_WEEKDAYS[ad.getUTCDay()]) : '') + '</p></div>' +
+      '<span class="sc-count">' + items.length + (items.length === 1 ? ' item' : ' items') + '</span></div>';
+    if (!items.length) {
+      html += '<p class="sc-empty-day">No school programs, exams or holidays are scheduled for this day.</p>';
+    } else {
+      html += '<div class="sc-detail-list">' + items.map(function (it) {
+        var meta = App.calendarTypeMeta(it.type);
+        return '<article class="sc-detail-item ' + it.type + '">' +
+          '<div class="sc-detail-top"><span class="cal-badge ' + meta.cls + '">' + (meta.icon ? meta.icon + ' ' : '') + App.escapeHtml(meta.label) + '</span>' +
+          '<span class="sc-date-label">' + App.escapeHtml(it.dateLabel) + '</span></div>' +
+          '<h4>' + App.escapeHtml(it.title) + '</h4>' +
+          (it.responsible ? '<p class="sc-resp"><strong>Responsible:</strong> ' + App.escapeHtml(it.responsible) + '</p>' : '') +
+          (it.remarks ? '<p class="sc-remarks">' + App.escapeHtml(it.remarks) + '</p>' : '') +
+          '<span class="sc-source">' + App.escapeHtml(it.source) + '</span></article>';
+      }).join('') + '</div>';
+    }
+    el.innerHTML = html;
+  },
+
+  renderCalendarMonthPrograms() {
+    var el = document.getElementById('scMonthPrograms');
+    var data = this._calMonthData;
+    if (!el || !data) return;
+    var html = '<div class="sc-programs-head"><h3>' + data.monthName + ' ' + BS_YEAR + ' — School Programs</h3><span>' + data.monthEvents.length + ' scheduled</span></div>';
+    if (!data.monthEvents.length) {
+      html += '<p class="sc-empty-day">No programs listed for this month.</p>';
+    } else {
+      html += '<div class="sc-program-list">' + data.monthEvents.map(function (it) {
+        var meta = App.calendarTypeMeta(it.type);
+        var dateBtn = it.startDay <= BS_MONTH_DAYS[data.monthIdx]
+          ? '<button type="button" class="sc-program-date" data-sc-day="' + it.startDay + '" title="View ' + App.escapeHtml(App.ordinalBsDay(it.startDay) + ' ' + data.monthName) + '">' + App.escapeHtml(it.dateLabel) + '</button>'
+          : '<span class="sc-program-date">' + App.escapeHtml(it.dateLabel) + '</span>';
+        var metaText = [meta.label, it.responsible ? 'Responsible: ' + it.responsible : '', it.remarks].filter(Boolean).join(' · ');
+        return '<div class="sc-program-row ' + it.type + '">' + dateBtn +
+          '<div class="sc-program-body"><h4>' + App.escapeHtml(it.title) + '</h4>' +
+          '<p class="sc-program-meta">' + App.escapeHtml(metaText) + '</p></div></div>';
+      }).join('') + '</div>';
+    }
+    el.innerHTML = html;
+  },
 
   renderTestimonials() { return DataStore.get('TESTIMONIALS').then(function (testimonials) {
     testimonials = testimonials || [];
@@ -652,6 +863,22 @@ var App = {
     }
   },
 
+  renderContact() {
+    var settings = this._settings || {};
+    var addr = document.getElementById('contactAddress');
+    if (addr) addr.textContent = settings.address || 'Satyawati Rural Municipality-6, Johang, Gulmi, Nepal';
+    var phoneEl = document.getElementById('contactPhone');
+    if (phoneEl) {
+      var phone = String(settings.phone || '+977-9857064140');
+      phoneEl.innerHTML = '<a href="tel:' + phone.replace(/[^\d+]/g, '').replace(/"/g, '') + '">' + App.escapeHtml(phone) + '</a>';
+    }
+    var emailEl = document.getElementById('contactEmail');
+    if (emailEl) {
+      var email = String(settings.email || 'saraswatischool60@gmail.com');
+      emailEl.innerHTML = '<a href="mailto:' + email.replace(/"/g, '&quot;').replace(/</g, '&lt;') + '">' + App.escapeHtml(email) + '</a>';
+    }
+  },
+
   async renderHeroSlides() {
     const slides = await DataStore.get('SLIDES') || [];
     const container = document.getElementById('heroSlides');
@@ -693,36 +920,98 @@ var App = {
     });
   },
 
+  scrollToSection(id, updateHash, instant) {
+    var target = document.getElementById(id);
+    if (!target || target.style.display === 'none') return false;
+    var header = document.getElementById('header');
+    var offset = (header ? header.offsetHeight : 72) + 8;
+    var top = target.getBoundingClientRect().top + window.scrollY - offset;
+    window.scrollTo({ top: Math.max(0, top), behavior: instant ? 'auto' : 'smooth' });
+    if (updateHash && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+    return true;
+  },
+
+  ensureSectionRendered(id) {
+    var map = {
+      about: 'renderAbout', stats: 'renderStats', notices: 'renderNotices',
+      teachers: 'renderTeachers', staff: 'renderStaff',
+      calendar: 'renderSchoolCalendar',
+      testimonials: 'renderTestimonials', admission: 'renderAdmission', contact: 'renderContact'
+    };
+    var fn = map[id];
+    if (!fn || this._loaded[id]) return;
+    this._loaded[id] = true;
+    try {
+      var res = this[fn]();
+      if (res && typeof res.catch === 'function') res.catch(function (e) { console.error('Error loading ' + fn, e); });
+    } catch (e) { console.error('Error loading ' + fn, e); }
+  },
+
   setupNavigation() {
-    document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
-      anchor.addEventListener('click', function (e) {
-        e.preventDefault();
-        var target = document.querySelector(this.getAttribute('href'));
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth' });
-          document.querySelectorAll('.nav-link').forEach(function (l) { l.classList.remove('active'); });
-          this.classList.add('active');
-        }
-        var navEl = document.getElementById('navMenu');
-        if (navEl) navEl.classList.remove('open');
-      });
-    });
+    var self = this;
+    var navEl = document.getElementById('navMenu');
     var menuToggle = document.getElementById('menuToggle');
-    var navMenu = document.getElementById('navMenu');
-    if (menuToggle) menuToggle.addEventListener('click', function () {
-      if (!navMenu) return;
-      navMenu.classList.toggle('open');
-      var expanded = navMenu.classList.contains('open');
-      menuToggle.setAttribute('aria-expanded', expanded);
-    });
-    if (navMenu) navMenu.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') navMenu.classList.remove('open');
-    });
+    function closeMenu() {
+      if (!navEl) return;
+      navEl.classList.remove('open');
+      if (menuToggle) menuToggle.setAttribute('aria-expanded', 'false');
+    }
+    function setActiveNav(hash) {
+      document.querySelectorAll('.nav-link').forEach(function (l) {
+        l.classList.toggle('active', l.getAttribute('href') === hash);
+      });
+    }
     document.addEventListener('click', function (e) {
-      if (navMenu && navMenu.classList.contains('open') && !e.target.closest('.header-container')) {
-        navMenu.classList.remove('open');
-      }
+      var anchor = e.target.closest('a[href^="#"]');
+      if (!anchor) return;
+      var hash = anchor.getAttribute('href');
+      if (!hash || hash === '#') return;
+      var id = hash.slice(1);
+      if (!document.getElementById(id)) return;
+      e.preventDefault();
+      self.ensureSectionRendered(id);
+      self.scrollToSection(id, true);
+      setActiveNav(hash);
+      closeMenu();
     });
+    if (menuToggle) menuToggle.addEventListener('click', function () {
+      if (!navEl) return;
+      var open = navEl.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(open));
+    });
+    if (navEl) navEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+    document.addEventListener('click', function (e) {
+      if (navEl && navEl.classList.contains('open') && !e.target.closest('.header-container')) closeMenu();
+    });
+    function handleHash(initial) {
+      var hash = location.hash;
+      if (!hash || hash === '#' || hash.length < 2) return;
+      var id = hash.slice(1);
+      var target = document.getElementById(id);
+      if (!target || target.style.display === 'none') return;
+      self.ensureSectionRendered(id);
+      setTimeout(function () { self.scrollToSection(id, false, !!initial); }, initial ? 0 : 60);
+      setActiveNav(hash);
+    }
+    window.addEventListener('hashchange', function () { handleHash(false); });
+    this._handleHash = handleHash;
+    var spyIds = ['home','about','stats','notices','teachers','staff','calendar','testimonials','admission','contact'];
+    var spyNav = { stats: '#home', notices: '#home', staff: '#teachers', testimonials: '#calendar' };
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        var offset = (document.getElementById('header') || {}).offsetHeight || 72;
+        var current = 'home';
+        for (var i = 0; i < spyIds.length; i++) {
+          var s = document.getElementById(spyIds[i]);
+          if (s && s.style.display !== 'none' && s.getBoundingClientRect().top <= offset + 40) current = spyIds[i];
+        }
+        setActiveNav(spyNav[current] || '#' + current);
+        ticking = false;
+      });
+    }, { passive: true });
   },
 
   setupAdmissionForm() {
@@ -1059,6 +1348,7 @@ function openLightbox(src, caption, index) {
   }
   var capEl = document.getElementById('lightboxCaption');
   if (capEl) capEl.textContent = decodeURIComponent(caption || '') || '';
+  lb.classList.add('show');
   document.body.style.overflow = 'hidden';
   var hasNav = window._galleryImages && window._galleryImages.length > 1;
   var prev = document.getElementById('lbPrev');
