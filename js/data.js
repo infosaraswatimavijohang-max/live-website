@@ -703,12 +703,20 @@ var ANNUAL_PLAN = {
   ],
   "Falgun": [
     {"date":"4th","activity":"Inter-Basic School Solo Dance","responsible":"ECA Coordinator","remarks":""},
+    {"date":"27th","activity":"SEE Exam: Compulsory English (1011)","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · Sanskrit/Vedavyashram: Compulsory Sanskrit Composition (1071) / Compulsory English (1011); Madrasa: Compulsory Arabic (1141) / Compulsory English (1011)"},
+    {"date":"28th","activity":"SEE Exam: Compulsory Nepali (1021)","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · For non-Nepali speakers: one subject from the elective language subjects"},
+    {"date":"30th","activity":"SEE Exam: Compulsory Mathematics (1031) & Science and Technology (1041)","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · Sanskrit/Vedavyashram: Shukla Yajurveda (1081), Samaveda (1091), Rigveda (1101), Atharvaveda (1111), Nitisastra (1121) / Compulsory Science and Technology (1041); Madrasa: Compulsory Madrasa and Islamic (1151) / Compulsory Science and Technology (1041)"},
     {"date":"Last Wed & Thu","activity":"Monthly Class Test","responsible":"Subject Teachers / Exam Committee","remarks":""},
     {"date":"30th","activity":"Staff meeting","responsible":"Head Teacher","remarks":""}
   ],
   "Chaitra": [
     {"date":"1st-11th","activity":"Pre-board (11-12)","responsible":"Exam Committee","remarks":""},
-    {"date":"As per NEB schedule","activity":"SEE Examination","responsible":"NEB / Exam Committee","remarks":""},
+    {"date":"1st","activity":"SEE Exam: Compulsory Social Studies and Civic Education (1051)","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · National Examination Board SEE 2083 routine"},
+    {"date":"2nd","activity":"SEE Exam: Elective First Paper / Elective Mathematics (2023) / Sanskrit Language and Grammar (1131)","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · Vocational: Compulsory Social Studies (1051) / Elective Mathematics (2023); Sanskrit/Vedavyashram: Sanskrit Language and Grammar (1131); General and Sanskrit/Vedavyashram: all Elective First Paper subjects"},
+    {"date":"3rd","activity":"SEE Exam: Elective Second Paper / Vocational First Paper","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · General and Sanskrit/Vedavyashram: all Elective Second Paper subjects; Vocational: Animal Health (4011), Industrial Agriculture and Fish Culture (4111), Data Structure and OOP Concept Using C++ (4211), Building Construction and Drawing (4311), Electrical Machine (4411), Shastriya Sangeet (4511)"},
+    {"date":"4th","activity":"SEE Exam: Vocational Second Paper","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · Dairy Product Technology (4021), Food Crop Production (4121), Computer Hardware, Electronics Repair & Maintenance (4221), Highway Engineering (4321), Basic Electronics (4421), Nepali Lok Sangeet (4521)"},
+    {"date":"5th","activity":"SEE Exam: Vocational Third Paper","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · Veterinary Laboratory Technology (4031), Horticulture Crop Production (4131), Database Management System (4231), Engineering Surveying (4331), Industrial Installation and Maintenance (4431), Pashchatya Sangeet (4531)"},
+    {"date":"6th","activity":"SEE Exam: Vocational Fourth Paper","responsible":"NEB / Exam Committee","remarks":"8:00 AM - 11:00 AM · Aquaculture and Fisheries (4041), Floriculture and Nursery Production (4141), Digital Design & Microprocessor (4241), Estimating, Costing and Supervision (4341), Utilization of Electrical Energy (4441), Gayana (4541), Badana (4551), Nritya (4561)"},
     {"date":"15th-23rd","activity":"Annual Examination","responsible":"Exam Committee","remarks":""},
     {"date":"30th","activity":"Results, prize distribution and analysis","responsible":"Exam Committee / Head Teacher","remarks":""},
     {"date":"-","activity":"Preparation of next Annual Work Plan, Academic Calendar, Improvement and Training Plans","responsible":"Head Teacher / SMC","remarks":""}
