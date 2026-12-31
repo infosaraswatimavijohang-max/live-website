@@ -23,6 +23,7 @@ const DataStore = {
     STAFF: 'staff',
     STUDENTS: 'students',
     GALLERY: 'gallery',
+    STUDENT_WORKS: 'student_works',
     EVENTS: 'events',
     TESTIMONIALS: 'testimonials',
     MARQUEE: 'marquee',

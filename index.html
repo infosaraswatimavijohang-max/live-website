@@ -163,7 +163,7 @@
 <section id="about" class="section about">
   <div class="container">
     <div class="section-header left" data-reveal>
-      <h2>About Our School</h2>
+      <h2 id="st-aboutTitle">About Our School</h2>
       <span class="gold-rule left"></span>
       <p>Established: <span id="establishedDate">2016 BS 17th Bhadra</span></p>
     </div>
@@ -223,12 +223,12 @@
       <div class="hp-card-mini" data-reveal>
         <div class="hp-icon"><i class="fas fa-landmark"></i></div>
         <h3>History</h3>
-        <p id="schoolHistory">Shree Saraswati Secondary School was established on 17th Bhadra, 2016 B.S. with a mission to provide quality education to the children of Satyawati Rural Municipality. Starting as a primary school, it has grown steadily over the decades, expanding its infrastructure and academic programs to meet the needs of the community. The school has produced countless graduates who now serve in diverse fields across Nepal and abroad.</p>
+        <p id="st-schoolHistory">Shree Saraswati Secondary School was established on 17th Bhadra, 2016 B.S. with a mission to provide quality education to the children of Satyawati Rural Municipality. Starting as a primary school, it has grown steadily over the decades, expanding its infrastructure and academic programs to meet the needs of the community. The school has produced countless graduates who now serve in diverse fields across Nepal and abroad.</p>
       </div>
       <div class="hp-card-mini" data-reveal data-delay="1">
         <div class="hp-icon"><i class="fas fa-chart-line"></i></div>
         <h3>Present Details</h3>
-        <p id="schoolPresent">Today, the school serves 245 students from ECD through Grade 12 across two blocks — General Education (ECD to 12, SEE Board) and Technical/Computer Engineering (Grades 9 to 12). Located in Satyawati Rural Municipality–6, Johang, Gulmi, the school is equipped with modern classrooms, a computer lab, and dedicated teaching staff committed to academic excellence and holistic student development.</p>
+        <p id="st-schoolPresent">Today, the school serves 245 students from ECD through Grade 12 across two blocks — General Education (ECD to 12, SEE Board) and Technical/Computer Engineering (Grades 9 to 12). Located in Satyawati Rural Municipality–6, Johang, Gulmi, the school is equipped with modern classrooms, a computer lab, and dedicated teaching staff committed to academic excellence and holistic student development.</p>
       </div>
     </div>
   </div>
@@ -237,7 +237,7 @@
 <section class="section stats" id="stats">
   <div class="container">
     <div class="section-header" data-reveal>
-      <h2>By the Numbers</h2>
+      <h2 id="st-statsTitle">By the Numbers</h2>
       <span class="gold-rule"></span>
     </div>
     <div class="stats-grid" id="statsGrid">
@@ -272,9 +272,9 @@
 <section id="notices" class="section notices">
   <div class="container">
     <div class="section-header" data-reveal>
-      <h2>School Activities and Program</h2>
+      <h2 id="st-activitiesTitle">School Activities and Program</h2>
       <span class="gold-rule"></span>
-      <p>Friday programs, lab work, inter-house competitions, student articles, drawings, poems and stories.</p>
+      <p id="st-activitiesSubtitle">Friday programs, lab work, inter-house competitions, student articles, drawings, poems and stories.</p>
     </div>
     <div id="activitiesBoard" class="activities-board"></div>
   </div>
@@ -283,7 +283,7 @@
 <section id="teachers" class="section teachers">
   <div class="container">
     <div class="section-header" data-reveal>
-      <h2>Our Teachers</h2>
+      <h2 id="st-teachersTitle">Our Teachers</h2>
       <span class="gold-rule"></span>
     </div>
     <div class="teachers-scroll" id="teachersGrid"></div>
@@ -293,7 +293,7 @@
 <section id="staff" class="section staff">
   <div class="container">
     <div class="section-header" data-reveal>
-      <h2>Our Staff</h2>
+      <h2 id="st-staffTitle">Our Staff</h2>
       <span class="gold-rule"></span>
     </div>
     <div class="staff-scroll" id="staffGrid"></div>
@@ -303,9 +303,9 @@
 <section id="calendar" class="section school-calendar">
   <div class="container">
     <div class="section-header" data-reveal>
-      <h2>School Calendar 2083</h2>
+      <h2 id="st-calendarTitle">School Calendar 2083</h2>
       <span class="gold-rule"></span>
-      <p>Select any date to see that day's programs, exams, competitions and holidays in detail.</p>
+      <p id="st-calendarSubtitle">Select any date to see that day's programs, exams, competitions and holidays in detail.</p>
     </div>
     <div id="schoolCalendar" class="school-cal"></div>
   </div>
@@ -314,7 +314,7 @@
 <section class="section testimonials" id="testimonials">
   <div class="container">
     <div class="section-header" data-reveal>
-      <h2>What People Say</h2>
+      <h2 id="st-testimonialsTitle">What People Say</h2>
       <span class="gold-rule"></span>
     </div>
     <div class="testimonials-slider" id="testimonialsSlider"></div>
@@ -324,9 +324,9 @@
 <section id="admission" class="section admission">
   <div class="container">
     <div class="section-header" data-reveal>
-      <h2>Online Admission</h2>
+      <h2 id="st-admissionTitle">Online Admission</h2>
       <span class="gold-rule"></span>
-      <p>Fill out the form below to apply for admission</p>
+      <p id="st-admissionSubtitle">Fill out the form below to apply for admission</p>
     </div>
     <form id="admissionForm" class="admission-form">
       <div class="step-indicator">
@@ -438,9 +438,9 @@
 <section id="contact" class="section contact">
   <div class="container">
     <div class="section-header" data-reveal>
-      <h2>Contact Us</h2>
+      <h2 id="st-contactTitle">Contact Us</h2>
       <span class="gold-rule"></span>
-      <p>Get in touch with Shree Saraswati Secondary School, Johang, Gulmi.</p>
+      <p id="st-contactSubtitle">Get in touch with Shree Saraswati Secondary School, Johang, Gulmi.</p>
     </div>
     <div class="info-cards">
       <div class="info-card" data-reveal>
@@ -513,6 +513,19 @@
   <button class="lightbox-nav lightbox-next" id="lbNext" onclick="navigateLightbox(1)" aria-label="Next image"><i class="fas fa-chevron-right"></i></button>
   <img class="lightbox-img" id="lightboxImg" src="" alt="">
   <div class="lightbox-caption" id="lightboxCaption"></div>
+</div>
+
+<div class="work-modal" id="activityWorkModal" role="dialog" aria-modal="true" aria-label="Student work" hidden>
+  <div class="work-modal-card">
+    <button type="button" class="work-modal-close" onclick="closeWorkModal()" aria-label="Close">&times;</button>
+    <div class="work-modal-head">
+      <span class="work-modal-cat" id="wmCategory"></span>
+      <h3 id="wmTitle"></h3>
+      <p id="wmByline"></p>
+    </div>
+    <img id="wmImage" src="" alt="" hidden>
+    <div class="work-modal-body" id="wmBody"></div>
+  </div>
 </div>
 
 <script>function toggleTheme(){var d=document.documentElement,a=d.getAttribute('data-theme'),n=a==='dark'?'light':'dark';d.setAttribute('data-theme',n);localStorage.setItem('sss_theme',n);document.querySelectorAll('.theme-toggle i').forEach(function(e){e.className=n==='dark'?'fas fa-sun':'fas fa-moon'})}!function(){document.querySelectorAll('.theme-toggle i').forEach(function(e){e.className=document.documentElement.getAttribute('data-theme')==='dark'?'fas fa-sun':'fas fa-moon'})}()</script>

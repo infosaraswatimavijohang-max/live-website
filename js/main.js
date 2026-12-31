@@ -25,8 +25,8 @@ var App = {
       await this.renderHeader();
       await this.renderFooter();
       this.renderContact();
-      if (!this.isSectionVisible('gallery')) this.hideSection('gallery');
-      if (!this.isSectionVisible('programs')) this.hideSection('programs');
+      if (!this.isSectionVisible('contact')) this.hideSection('contact');
+      this.loadSectionTexts();
 
       if (this.isSectionVisible('hero')) {
         await this.renderHeroSlides();
@@ -72,15 +72,26 @@ var App = {
   hideSection(sectionId) {
     const el = document.getElementById(sectionId);
     if (el) el.style.display = 'none';
-    if (sectionId === 'gallery') {
-      const act = document.getElementById('activitiesBoard');
-      if (act) act.style.display = 'none';
-    }
-    if (sectionId === 'programs') {
-      const blocks = document.querySelector('#about .blocks-row');
-      if (blocks) blocks.style.display = 'none';
-    }
     document.querySelectorAll('a[href="#' + sectionId + '"]').forEach(function (a) { a.style.display = 'none'; });
+  },
+
+  async loadSectionTexts() {
+    var texts = {};
+    try {
+      var res = await supabase.select('site_settings', { select: 'section_texts', limit: 1 });
+      if (res && !res.error && res.data && res.data.length && res.data[0].section_texts) {
+        texts = typeof res.data[0].section_texts === 'string'
+          ? JSON.parse(res.data[0].section_texts)
+          : res.data[0].section_texts;
+      }
+    } catch (e) {}
+    if (!Object.keys(texts).length) {
+      try { texts = JSON.parse(localStorage.getItem('sss_section_texts') || '{}') || {}; } catch (e2) { texts = {}; }
+    }
+    Object.keys(texts).forEach(function (key) {
+      var el = document.getElementById('st-' + key);
+      if (el && texts[key]) el.textContent = texts[key];
+    });
   },
 
   _lazyLoadSections(sections) {
@@ -361,9 +372,10 @@ var App = {
   async renderActivities() {
     var root = document.getElementById('activitiesBoard');
     if (!root) return;
-    var gallery = [], events = [];
+    var gallery = [], events = [], works = [];
     try { gallery = await DataStore.get('GALLERY') || []; } catch (e) {}
     try { events = await DataStore.get('EVENTS') || []; } catch (e) {}
+    try { works = await DataStore.get('STUDENT_WORKS') || []; } catch (e) {}
     var byCat = {};
     function pushCat(cat, photo) {
       if (!photo.src) return;
@@ -393,6 +405,9 @@ var App = {
         seen[p.src] = true;
         return true;
       });
+      a.works = (Array.isArray(works) ? works : []).filter(function (w) {
+        return (w.category || 'articles') === a.uploadCategory && (w.title || w.body);
+      });
     });
     this._activityAlbums = albums;
     if (!albums.some(function (a) { return a.key === this._activityTab; }.bind(this))) {
@@ -408,10 +423,15 @@ var App = {
           App.renderActivitiesView();
           return;
         }
-        var card = e.target.closest('[data-act-index]');
-        if (!card) return;
         var album = (App._activityAlbums || []).find(function (a) { return a.key === App._activityTab; });
-        if (!album || !album.photos.length) return;
+        if (!album) return;
+        var workBtn = e.target.closest('[data-act-work]');
+        if (workBtn) {
+          App.openWorkModal(parseInt(workBtn.dataset.actWork, 10) || 0);
+          return;
+        }
+        var card = e.target.closest('[data-act-index]');
+        if (!card || !album.photos.length) return;
         var idx = parseInt(card.dataset.actIndex, 10) || 0;
         var photo = album.photos[idx];
         if (!photo) return;
@@ -427,33 +447,67 @@ var App = {
     if (!root || !albums.length) return;
     var album = albums.find(function (a) { return a.key === App._activityTab; }) || albums[0];
     var photos = album.photos || [];
+    var works = album.works || [];
+    var total = photos.length + works.length;
     var tabs = albums.map(function (a) {
       var active = a.key === album.key;
+      var count = (a.photos || []).length + (a.works || []).length;
       return '<button type="button" class="act-tab' + (active ? ' active' : '') + '" role="tab" data-act-tab="' + a.key + '" aria-selected="' + active + '">' +
-        '<i class="' + a.icon + '"></i><span>' + App.escapeHtml(a.label) + '</span><span class="act-tab-count">' + a.photos.length + '</span></button>';
+        '<i class="' + a.icon + '"></i><span>' + App.escapeHtml(a.label) + '</span><span class="act-tab-count">' + count + '</span></button>';
     }).join('');
-    var body;
-    if (photos.length) {
-      body = '<div class="act-grid">' + photos.map(function (p, i) {
-        return '<button type="button" class="act-card" data-act-index="' + i + '" aria-label="View ' + App.escapeHtml(p.caption || album.label) + '">' +
-          '<img src="' + App.escapeHtml(p.src) + '" alt="' + App.escapeHtml(p.caption || album.label) + '" loading="lazy">' +
-          (p.caption ? '<span class="act-caption">' + App.escapeHtml(p.caption) + '</span>' : '') +
-          '</button>';
-      }).join('') + '</div>';
-      if (['interhouse', 'articles', 'drawings', 'poems'].indexOf(album.key) > -1) {
-        body += '<p class="act-upload-hint"><i class="fas fa-circle-info"></i> More photos or student work? Add them in <strong>Admin → Gallery</strong> using the <strong>' + App.escapeHtml(album.label) + '</strong> category.</p>';
-      }
-    } else {
+    var worksHtml = works.length ? '<div class="act-works">' + works.map(function (w, i) {
+      var byline = [w.author, w.grade].filter(Boolean).join(' · ');
+      return '<button type="button" class="act-work-card" data-act-work="' + i + '">' +
+        '<span class="act-work-tag">' + App.escapeHtml(album.label) + '</span>' +
+        '<h4>' + App.escapeHtml(w.title || 'Untitled') + '</h4>' +
+        (byline ? '<p class="act-work-byline">' + App.escapeHtml(byline) + '</p>' : '') +
+        '<p class="act-work-excerpt">' + App.escapeHtml((w.body || '').slice(0, 200)) + '</p>' +
+        '<span class="act-work-read">Read full text <i class="fas fa-arrow-right"></i></span>' +
+        '</button>';
+    }).join('') + '</div>' : '';
+    var photosHtml = photos.length ? '<div class="act-grid">' + photos.map(function (p, i) {
+      return '<button type="button" class="act-card" data-act-index="' + i + '" aria-label="View ' + App.escapeHtml(p.caption || album.label) + '">' +
+        '<img src="' + App.escapeHtml(p.src) + '" alt="' + App.escapeHtml(p.caption || album.label) + '" loading="lazy">' +
+        (p.caption ? '<span class="act-caption">' + App.escapeHtml(p.caption) + '</span>' : '') +
+        '</button>';
+    }).join('') + '</div>' : '';
+    var body = worksHtml + photosHtml;
+    if (!total) {
       body = '<div class="act-empty"><i class="' + album.icon + '"></i><h4>No ' + App.escapeHtml(album.label.toLowerCase()) + ' published yet</h4>' +
         '<p>' + App.escapeHtml(album.desc) + '</p>' +
-        '<p class="act-empty-hint">Upload scanned or photographed items in <strong>Admin → Gallery</strong>, choose the <strong>' + App.escapeHtml(album.label) + '</strong> category, and they will appear here.</p></div>';
+        '<p class="act-empty-hint">Add photos or student writing in <strong>Admin → Activities &amp; Program</strong> and choose the <strong>' + App.escapeHtml(album.label) + '</strong> category.</p></div>';
+    } else if (['interhouse', 'articles', 'drawings', 'poems'].indexOf(album.key) > -1) {
+      body += '<p class="act-upload-hint"><i class="fas fa-circle-info"></i> More photos or student writing? Add them in <strong>Admin → Activities &amp; Program</strong> using the <strong>' + App.escapeHtml(album.label) + '</strong> category.</p>';
     }
     root.innerHTML = '<div class="act-tabs" role="tablist" aria-label="School activity categories">' + tabs + '</div>' +
       '<div class="act-panel" role="tabpanel">' +
         '<div class="act-intro"><i class="' + album.icon + '"></i><div><h3>' + App.escapeHtml(album.label) + '</h3><p>' + App.escapeHtml(album.desc) + '</p></div>' +
-        '<span class="act-count">' + photos.length + (photos.length === 1 ? ' item' : ' items') + '</span></div>' +
+        '<span class="act-count">' + total + (total === 1 ? ' item' : ' items') + '</span></div>' +
         body +
       '</div>';
+  },
+
+  openWorkModal(index) {
+    var album = (this._activityAlbums || []).find(function (a) { return a.key === App._activityTab; });
+    var w = album && album.works && album.works[index];
+    var modal = document.getElementById('activityWorkModal');
+    if (!w || !modal) return;
+    var byline = [w.author, w.grade].filter(Boolean).join(' · ');
+    document.getElementById('wmCategory').textContent = album.label;
+    document.getElementById('wmTitle').textContent = w.title || 'Untitled';
+    document.getElementById('wmByline').textContent = byline || ('Published in ' + album.label);
+    document.getElementById('wmBody').textContent = w.body || '';
+    var img = document.getElementById('wmImage');
+    if (w.image_url) { img.src = decodeURIComponent(w.image_url); img.alt = w.title || ''; img.hidden = false; }
+    else { img.removeAttribute('src'); img.hidden = true; }
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+  },
+
+  closeWorkModal() {
+    var modal = document.getElementById('activityWorkModal');
+    if (modal) modal.hidden = true;
+    document.body.style.overflow = '';
   },
 
   escapeHtml(val) {
@@ -1378,12 +1432,21 @@ function navigateLightbox(dir) {
   openLightbox(src, cap, next);
 }
 
+function closeWorkModal() {
+  if (typeof App !== 'undefined' && App.closeWorkModal) App.closeWorkModal();
+  else {
+    var modal = document.getElementById('activityWorkModal');
+    if (modal) modal.hidden = true;
+    document.body.style.overflow = '';
+  }
+}
+
 document.addEventListener('keydown', function (e) {
-  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'Escape') { closeLightbox(); closeWorkModal(); }
   if (e.key === 'ArrowLeft') navigateLightbox(-1);
   if (e.key === 'ArrowRight') navigateLightbox(1);
 });
 
 document.addEventListener('DOMContentLoaded', function () { App.init(); });
 
-if (typeof module !== 'undefined') module.exports = { App, openLightbox, closeLightbox };
+if (typeof module !== 'undefined') module.exports = { App, openLightbox, closeLightbox, closeWorkModal };

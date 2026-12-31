@@ -3,7 +3,7 @@ const Admin = {
     var container = document.getElementById(containerId);
     if (!container) return;
     var q = (query || '').toLowerCase().trim();
-    var items = container.querySelectorAll('.item-card, .slide-item, .notice-item, .event-item, .testimonial-row, .admission-item, .program-card, .gallery-item, .marquee-item');
+    var items = container.querySelectorAll('.item-card, .slide-item, .notice-item, .event-item, .testimonial-row, .admission-item, .program-card, .gallery-item, .marquee-item, .work-item');
     items.forEach(function (el) {
       var text = (el.textContent || '').toLowerCase();
       el.style.display = !q || text.indexOf(q) !== -1 ? '' : 'none';
@@ -12,7 +12,7 @@ const Admin = {
   scrollToForm(sectionId) {
     var section = document.getElementById(sectionId);
     if (!section) return;
-    var form = section.querySelector('.add-form');
+    var form = section.classList.contains('add-form') ? section : section.querySelector('.add-form');
     if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
   isLoggedIn: false,
@@ -139,9 +139,11 @@ const Admin = {
       this.loadTeachers(),
       this.loadStaff(),
       this.loadGallery(),
+      this.loadWorks(),
       this.loadEvents(),
       this.loadTestimonials(),
       this.loadMarquee(),
+      this.loadSectionTexts(),
       this.loadHomepageVisibility()
     ]);
     await this.loadDashboard();
@@ -149,7 +151,7 @@ const Admin = {
 
   async loadHomepageVisibility() {
     var v = await DataStore.get('HOMEPAGE_VISIBILITY') || {};
-    var map = { hero: 'hpHeroToggle', about: 'hpAboutToggle', stats: 'hpStatsToggle', notices: 'hpNoticesToggle', programs: 'hpProgramsToggle', teachers: 'hpTeachersToggle', staff: 'hpStaffToggle', gallery: 'hpGalleryToggle', events: 'hpEventsToggle', testimonials: 'hpTestimonialsToggle', admission: 'hpAdmissionToggle' };
+    var map = { hero: 'hpHeroToggle', about: 'hpAboutToggle', stats: 'hpStatsToggle', notices: 'hpNoticesToggle', programs: 'hpProgramsToggle', teachers: 'hpTeachersToggle', staff: 'hpStaffToggle', gallery: 'hpGalleryToggle', events: 'hpEventsToggle', testimonials: 'hpTestimonialsToggle', admission: 'hpAdmissionToggle', contact: 'hpContactToggle' };
     Object.keys(map).forEach(function (key) {
       var el = document.getElementById(map[key]);
       if (el) el.checked = v[key] !== false;
@@ -181,6 +183,11 @@ const Admin = {
         if (el) el.textContent = (Array.isArray(t) && t.length ? t.length : (Array.isArray(local) ? local.length : 0));
       } catch (e2) {}
     }
+    try {
+      var works = await DataStore.get('STUDENT_WORKS');
+      var dw = document.getElementById('dashStudentWorks');
+      if (dw) dw.textContent = Array.isArray(works) ? works.length : 0;
+    } catch (e) {}
     var admissions = JSON.parse(localStorage.getItem('sss_admissions') || '[]');
     document.getElementById('dashAdmissions').textContent = admissions.length;
     var settings = this._settings || await DataStore.get('SETTINGS') || {};
@@ -195,6 +202,49 @@ const Admin = {
         showToast((visible ? 'Shown' : 'Hidden') + ' ' + section + ' section');
       });
     });
+  },
+
+  getSectionTexts() {
+    return (async function () {
+      var texts = {};
+      try {
+        var res = await supabase.select('site_settings', { select: 'section_texts', limit: 1 });
+        if (res && !res.error && res.data && res.data.length && res.data[0].section_texts) {
+          texts = typeof res.data[0].section_texts === 'string'
+            ? JSON.parse(res.data[0].section_texts)
+            : res.data[0].section_texts;
+        }
+      } catch (e) {}
+      if (!Object.keys(texts || {}).length) {
+        try { texts = JSON.parse(localStorage.getItem('sss_section_texts') || '{}') || {}; } catch (e2) { texts = {}; }
+      }
+      return texts || {};
+    })();
+  },
+
+  async loadSectionTexts() {
+    var texts = await this.getSectionTexts();
+    document.querySelectorAll('[id^="stxt-"]').forEach(function (el) {
+      el.value = texts[el.id.slice(5)] || '';
+    });
+  },
+
+  async saveSectionTexts() {
+    var texts = {};
+    document.querySelectorAll('[id^="stxt-"]').forEach(function (el) {
+      var val = (el.value || '').trim();
+      if (val) texts[el.id.slice(5)] = val;
+    });
+    try { localStorage.setItem('sss_section_texts', JSON.stringify(texts)); } catch (e) {}
+    var savedOnline = false;
+    try {
+      var res = await supabase.update('site_settings', 1, { section_texts: texts });
+      savedOnline = !!(res && !res.error);
+    } catch (e) {
+      console.warn('Could not save section_texts to Supabase (run sql/018_school_cms.sql):', e);
+    }
+    CacheManager.invalidate('SETTINGS');
+    showToast(savedOnline ? 'Section texts saved to Supabase!' : 'Section texts saved in this browser (run sql/018_school_cms.sql to sync online)');
   },
 
   async loadSettings() {
@@ -643,6 +693,85 @@ const Admin = {
     this.loadGallery();
   },
 
+  async loadWorks() {
+    var works = await DataStore.get('STUDENT_WORKS') || [];
+    if (!Array.isArray(works)) works = [];
+    var container = document.getElementById('worksList');
+    if (!container) return;
+    var cats = { articles: 'Student Articles', poems: 'Poems & Stories', drawings: 'Student Drawings', friday: 'Friday Programs', lab: 'Lab Works', interhouse: 'Inter-house' };
+    container.innerHTML = works.map(function (w) {
+      var byline = [w.author, w.grade].filter(Boolean).join(' · ');
+      return '<div class="work-item notice-item"><div><strong>' + escapeAdminHtml(w.title || 'Untitled') + '</strong><br><small>' +
+        escapeAdminHtml(cats[w.category] || w.category || 'Student Articles') + (byline ? ' | ' + escapeAdminHtml(byline) : '') +
+        '</small><br><span style="font-size:0.8rem;color:var(--text-muted)">' + escapeAdminHtml((w.body || '').slice(0, 120)) + '</span></div>' +
+        '<div class="item-actions"><button class="btn-edit" onclick="Admin.editWork(\'' + escapeAdminAttr(w.id) + '\')">Edit</button>' +
+        '<button class="btn-delete" onclick="Admin.deleteWork(\'' + escapeAdminAttr(w.id) + '\')">Delete</button></div></div>';
+    }).join('') || '<p>No student works published yet.</p>';
+    var count = document.getElementById('worksCount');
+    if (count) count.textContent = works.length + ' works';
+    var dash = document.getElementById('dashStudentWorks');
+    if (dash) dash.textContent = works.length;
+  },
+
+  async saveWork() {
+    var title = document.getElementById('workTitle').value.trim();
+    var body = document.getElementById('workBody').value.trim();
+    if (!title || !body) { showToast('Please enter a title and the full writing', 'error'); return; }
+    var work = {
+      title: title,
+      category: document.getElementById('workCategory').value,
+      author: document.getElementById('workAuthor').value.trim(),
+      grade: document.getElementById('workGrade').value.trim(),
+      body: body
+    };
+    var fileInput = document.getElementById('workImage');
+    if (fileInput.files && fileInput.files[0]) {
+      work.image_url = await compressImage(fileInput.files[0], 1200, 0.7);
+    }
+    if (this._editingWorkId) {
+      if (!work.image_url) {
+        var all = await DataStore.get('STUDENT_WORKS') || [];
+        var prev = (Array.isArray(all) ? all : []).find(function (w) { return String(w.id) === String(Admin._editingWorkId); });
+        if (prev && prev.image_url) work.image_url = prev.image_url;
+      }
+      await DataStore.update('STUDENT_WORKS', this._editingWorkId, work);
+      showToast('Student work updated!');
+      this._editingWorkId = null;
+    } else {
+      await DataStore.push('STUDENT_WORKS', work);
+      showToast('Student work published!');
+    }
+    document.getElementById('workFormTitle').textContent = 'Write Student Work';
+    this.loadWorks();
+    clearForm(['workTitle', 'workAuthor', 'workGrade', 'workBody', 'workImage']);
+    var preview = document.getElementById('workImagePreview');
+    if (preview) preview.innerHTML = '';
+  },
+
+  editWork(id) {
+    var self = this;
+    DataStore.get('STUDENT_WORKS').then(function (works) {
+      var w = (works || []).find(function (x) { return String(x.id) === String(id); });
+      if (!w) return;
+      self._editingWorkId = id;
+      setVal('workTitle', w.title);
+      setVal('workCategory', w.category || 'articles');
+      setVal('workAuthor', w.author);
+      setVal('workGrade', w.grade);
+      setVal('workBody', w.body);
+      document.getElementById('workFormTitle').textContent = 'Edit Student Work';
+      showToast('Editing student work — click "Publish Student Work" to save');
+      Admin.scrollToForm('studentWorkForm');
+    });
+  },
+
+  async deleteWork(id) {
+    if (!confirm('Delete this student work?')) return;
+    await DataStore.delete('STUDENT_WORKS', id);
+    showToast('Student work deleted');
+    this.loadWorks();
+  },
+
   async loadEvents() {
     var events = await DataStore.get('EVENTS') || [];
     var container = document.getElementById('eventsList');
@@ -777,6 +906,16 @@ const Admin = {
   },
 };
 
+function escapeAdminHtml(val) {
+  return String(val == null ? '' : val)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function escapeAdminAttr(val) {
+  return String(val == null ? '' : val).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
 function setVal(id, val) {
   var el = document.getElementById(id);
   if (el) { el.value = val || ''; if (el.type === 'date' && window.updateBsDate) updateBsDate(el); }
@@ -852,6 +991,7 @@ function previewImage(input, previewId) {
 }
 
 function switchTab(section) {
+  if (section === 'activities' || section === 'studentWorks' || section === 'galleryPhotos') section = 'gallery';
   var sectionEl = document.getElementById(section);
   if (!sectionEl) return;
   document.querySelectorAll('.admin-section').forEach(function (s) { s.classList.remove('active'); });
@@ -867,6 +1007,8 @@ function switchTab(section) {
   else if (section === 'admissions') Admin.loadAdmissions();
   else if (section === 'settings') Admin.loadSettings();
   else if (section === 'homepage') Admin.loadHomepageVisibility();
+  else if (section === 'sectionTexts') Admin.loadSectionTexts();
+  else if (section === 'gallery') { Admin.loadGallery(); Admin.loadWorks(); }
   try { localStorage.setItem('sss_admin_last_section', section); } catch (e) {}
   if (window.innerWidth < 769) Admin.closeSidebar();
   window.scrollTo({ top: 0, behavior: 'smooth' });

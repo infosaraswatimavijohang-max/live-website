@@ -33,7 +33,8 @@ Static HTML/CSS/JS — no build, test, lint, CI, `package.json`, or `opencode.js
 
 - **Primary**: Supabase REST via raw `fetch` (`js/supabase.js`; URL + anon key at top of file, shared with portal), column whitelist `COLUMN_MAP`, in-flight dedup `_inFlight`. **Fallback**: localStorage `sss_` prefix; every `DataStore` op writes through to both.
 - `supabase` methods **resolve, never reject** on HTTP/network failure, returning `{ data, error }`. `DataStore.get` checks `error` and throws so its `catch` → localStorage fallback fires. Reading `.data` without checking `error` first is the main cause of silently-empty pages.
-- `HOMEPAGE_VISIBILITY` is local-only (no Supabase table); `DataStore.LOCAL_ONLY_KEYS` short-circuits the network. Don't add it to `COLUMN_MAP` or SQL.
+- `HOMEPAGE_VISIBILITY` is local-only (no Supabase table); `DataStore.LOCAL_ONLY_KEYS` short-circuits the network. Don't add it to `COLUMN_MAP` or SQL. Keys map to homepage sections (`notices`→`#notices` activities board, `programs`→`#about .blocks-row`, `events`→`#calendar`, `gallery`→`#activitiesBoard`, `contact`→`#contact`).
+- Homepage CMS writing: `student_works` table (`sql/018`) holds student articles/poems/stories/drawings via `DataStore` key `STUDENT_WORKS`; `site_settings.section_texts` JSONB holds editable `st-*` headings/subtitles, with `sss_section_texts` localStorage fallback (`Admin.loadSectionTexts/saveSectionTexts`, `App.loadSectionTexts`).
 - Cache: `CacheManager` (`js/cache.js`) — memory + localStorage `sss_cache_`, per-key TTL, `remember(key, fetcher, ttl)`. Reset state: clear all `sss_*` and `sss_cache_*` in DevTools → Application.
 - Schema-migration resilience: `supabase.insert/update/upsert` detect missing-column errors (PGRST204 / "column ... does not exist") and retry once with all `_*_bs` keys stripped; portal has its own `isMissingColumnErr` retries for `credit_hour` and `discount_months`. Keep this pattern when adding columns.
 - `seedData` (`js/data.js`) fires from `window.onload` on every public page and from admin login/checkLogin (`js/admin.js`). If `site_settings` exists it seeds only teachers/staff/gallery; otherwise settings/slides/about first.
@@ -42,7 +43,7 @@ Static HTML/CSS/JS — no build, test, lint, CI, `package.json`, or `opencode.js
 
 - `compressImage(file)` (`js/data.js`): defaults `maxWidth=800`, `quality=0.6`, WebP base64 via `canvas.toDataURL`, stored **inline** (localStorage quota applies); resolves `null` on decode error instead of rejecting. Call sites pass just the File.
 - Seed teacher/staff photo filenames must match `assets/images/Teaching Staff/*` and `assets/images/Non Teaching Staff/*` exactly.
-- **Public gallery never touches Supabase**: `galleryData` (`js/data.js`) has 74 hardcoded `assets/images/<Folder>/<file>.webp` paths (URL-encoded spaces `%20`, parens `%28`/`%29`); `App.renderGallery` renders those then appends admin-added extras by id.
+- **Public gallery never touches Supabase**: `galleryData` (`js/data.js`) has 74 hardcoded `assets/images/<Folder>/<file>.webp` paths (URL-encoded spaces `%20`, parens `%28`/`%29`); `App.activityAlbums()`/`App.renderActivities()` merge those seeded photos with admin `GALLERY` uploads, `EVENTS` images, and `STUDENT_WORKS` writing by album category.
 - `upload_gallery.ps1` + `sql/007_gallery_storage.sql` are superseded — they once rewrote `galleryData` to storage URLs which went stale and blanked the gallery. Do not re-point it.
 
 ## Design & layout gotchas
@@ -63,7 +64,7 @@ Static HTML/CSS/JS — no build, test, lint, CI, `package.json`, or `opencode.js
 
 ## SQL migrations
 
-Paste into Supabase SQL Editor in numeric order; not idempotent-guarded as a set, and a missing migration degrades features rather than breaking pages. Beyond the core (`001`, `002`, `004`): `006` fee tables + `public_all` RLS, `007` six `*_bs` columns, `008` alumni tables, `009`/`010` exam documents / Backup bucket + tables, `011` `subjects.credit_hour`, `012` drops `UNIQUE(student_id, academic_year)` on `student_discounts`, `013` `discount_months`, `014` `site_settings` + admin credentials, `015` testimonials, `016` recovery emails, `017` EmailJS OTP RPCs. `007_gallery_storage` is superseded (admin gallery storage only); `student_photo_updates.sql`/`teacher_photo_updates.sql` (~12 MB) are one-time data migrations, not schema.
+Paste into Supabase SQL Editor in numeric order; not idempotent-guarded as a set, and a missing migration degrades features rather than breaking pages. Beyond the core (`001`, `002`, `004`): `006` fee tables + `public_all` RLS, `007` six `*_bs` columns, `008` alumni tables, `009`/`010` exam documents / Backup bucket + tables, `011` `subjects.credit_hour`, `012` drops `UNIQUE(student_id, academic_year)` on `student_discounts`, `013` `discount_months`, `014` `site_settings` + admin credentials, `015` testimonials, `016` recovery emails, `017` EmailJS OTP RPCs, `018` `student_works` + `site_settings.section_texts` (homepage CMS). `007_gallery_storage` is superseded (admin gallery storage only); `student_photo_updates.sql`/`teacher_photo_updates.sql` (~12 MB) are one-time data migrations, not schema.
 
 ## Email OTP password reset (`js/password_reset.js`)
 

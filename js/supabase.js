@@ -52,6 +52,7 @@ const COLUMN_MAP = {
   teachers: 'id,name,subject,qualification,block,photo_url,designation',
   staff: 'id,name,position,photo_url,contact',
   gallery: 'id,src,category,caption',
+  student_works: 'id,title,category,author,grade,body,image_url,created_at',
   notices: 'id,title,date,content,priority',
   programs: 'id,name,description,visible,type,sort_order,subjects',
   events: 'id,title,date,description,image_url',

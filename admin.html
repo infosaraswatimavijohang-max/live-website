@@ -58,19 +58,20 @@
       </div>
       <ul class="nav-menu">
         <li class="nav-item active" data-section="dashboard"><a href="#dashboard"><i class="fas fa-tachometer-alt"></i> <span>Dashboard</span></a></li>
-        <li class="nav-label">Website Content</li>
+        <li class="nav-label">Homepage Sections</li>
         <li class="nav-item" data-section="homepage"><a href="#homepage"><i class="fas fa-home"></i> <span>Homepage CMS</span></a></li>
+        <li class="nav-item" data-section="sectionTexts"><a href="#sectionTexts"><i class="fas fa-pen-nib"></i> <span>Section Titles &amp; Text</span></a></li>
         <li class="nav-item" data-section="slides"><a href="#slides"><i class="fas fa-images"></i> <span>Hero Slides</span></a></li>
         <li class="nav-item" data-section="about"><a href="#about"><i class="fas fa-info-circle"></i> <span>About Section</span></a></li>
         <li class="nav-item" data-section="stats"><a href="#stats"><i class="fas fa-chart-bar"></i> <span>Stats</span></a></li>
-        <li class="nav-item" data-section="notices"><a href="#notices"><i class="fas fa-bullhorn"></i> <span>Notices</span></a></li>
-        <li class="nav-item" data-section="programs"><a href="#programs"><i class="fas fa-book"></i> <span>Programs</span></a></li>
-        <li class="nav-label">People & Media</li>
+        <li class="nav-item" data-section="gallery"><a href="#gallery"><i class="fas fa-camera"></i> <span>Activities &amp; Program</span></a></li>
         <li class="nav-item" data-section="teachers"><a href="#teachers"><i class="fas fa-chalkboard-teacher"></i> <span>Teachers</span></a></li>
         <li class="nav-item" data-section="staff"><a href="#staff"><i class="fas fa-users"></i> <span>Staff</span></a></li>
-        <li class="nav-item" data-section="gallery"><a href="#gallery"><i class="fas fa-camera"></i> <span>Gallery</span></a></li>
-        <li class="nav-item" data-section="events"><a href="#events"><i class="fas fa-calendar-check"></i> <span>Events</span></a></li>
+        <li class="nav-item" data-section="events"><a href="#events"><i class="fas fa-calendar-check"></i> <span>School Calendar</span></a></li>
         <li class="nav-item" data-section="testimonials"><a href="#testimonials"><i class="fas fa-quote-right"></i> <span>Testimonials</span></a></li>
+        <li class="nav-label">More Content</li>
+        <li class="nav-item" data-section="notices"><a href="#notices"><i class="fas fa-bullhorn"></i> <span>Notices</span></a></li>
+        <li class="nav-item" data-section="programs"><a href="#programs"><i class="fas fa-book"></i> <span>Programs</span></a></li>
         <li class="nav-label">System</li>
         <li class="nav-item" data-section="marquee"><a href="#marquee"><i class="fas fa-scroll"></i> <span>Marquee</span></a></li>
         <li class="nav-item" data-section="admissions"><a href="#admissions"><i class="fas fa-file-alt"></i> <span>Admissions</span></a></li>
@@ -99,12 +100,13 @@
         </div>
         <div class="dashboard-cards" id="dashboardCards">
           <button type="button" class="dash-card dash-card-link" onclick="switchTab('slides')"><div class="dash-icon"><i class="fas fa-images"></i></div><div class="dash-info"><span class="dash-number" id="dashSlides">0</span><span class="dash-label">Hero Slides</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
-          <button type="button" class="dash-card dash-card-link" onclick="switchTab('notices')"><div class="dash-icon"><i class="fas fa-bullhorn"></i></div><div class="dash-info"><span class="dash-number" id="dashNotices">0</span><span class="dash-label">Notices</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
-          <button type="button" class="dash-card dash-card-link" onclick="switchTab('programs')"><div class="dash-icon"><i class="fas fa-book"></i></div><div class="dash-info"><span class="dash-number" id="dashPrograms">0</span><span class="dash-label">Programs</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('gallery')"><div class="dash-icon"><i class="fas fa-camera"></i></div><div class="dash-info"><span class="dash-number" id="dashGallery">0</span><span class="dash-label">Activity Photos</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('gallery')"><div class="dash-icon"><i class="fas fa-pen-alt"></i></div><div class="dash-info"><span class="dash-number" id="dashStudentWorks">0</span><span class="dash-label">Student Works</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('events')"><div class="dash-icon"><i class="fas fa-calendar-check"></i></div><div class="dash-info"><span class="dash-number" id="dashEvents">0</span><span class="dash-label">Calendar Events</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
           <button type="button" class="dash-card dash-card-link" onclick="switchTab('teachers')"><div class="dash-icon"><i class="fas fa-chalkboard-teacher"></i></div><div class="dash-info"><span class="dash-number" id="dashTeachers">0</span><span class="dash-label">Teachers</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
           <button type="button" class="dash-card dash-card-link" onclick="switchTab('staff')"><div class="dash-icon"><i class="fas fa-users"></i></div><div class="dash-info"><span class="dash-number" id="dashStaff">0</span><span class="dash-label">Staff</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
-          <button type="button" class="dash-card dash-card-link" onclick="switchTab('gallery')"><div class="dash-icon"><i class="fas fa-camera"></i></div><div class="dash-info"><span class="dash-number" id="dashGallery">0</span><span class="dash-label">Gallery Images</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
-          <button type="button" class="dash-card dash-card-link" onclick="switchTab('events')"><div class="dash-icon"><i class="fas fa-calendar-check"></i></div><div class="dash-info"><span class="dash-number" id="dashEvents">0</span><span class="dash-label">Events</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('notices')"><div class="dash-icon"><i class="fas fa-bullhorn"></i></div><div class="dash-info"><span class="dash-number" id="dashNotices">0</span><span class="dash-label">Notices</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
+          <button type="button" class="dash-card dash-card-link" onclick="switchTab('programs')"><div class="dash-icon"><i class="fas fa-book"></i></div><div class="dash-info"><span class="dash-number" id="dashPrograms">0</span><span class="dash-label">Programs</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
           <button type="button" class="dash-card dash-card-link" onclick="switchTab('testimonials')"><div class="dash-icon"><i class="fas fa-quote-right"></i></div><div class="dash-info"><span class="dash-number" id="dashTestimonials">0</span><span class="dash-label">Testimonials</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
           <button type="button" class="dash-card dash-card-link" onclick="switchTab('admissions')"><div class="dash-icon"><i class="fas fa-file-alt"></i></div><div class="dash-info"><span class="dash-number" id="dashAdmissions">0</span><span class="dash-label">Admissions</span></div><i class="fas fa-arrow-right dash-arrow"></i></button>
           <div class="dash-card"><div class="dash-icon dash-icon-gold"><i class="fas fa-user-plus"></i></div><div class="dash-info"><span class="dash-number" id="dashAdmissionForm">1</span><span class="dash-label">Admission Form</span></div></div>
@@ -113,9 +115,9 @@
           <h3>Quick Actions</h3>
           <div class="quick-btns">
             <button onclick="switchTab('homepage')" class="btn btn-primary"><i class="fas fa-home"></i> Edit Homepage</button>
-            <button onclick="switchTab('slides')" class="btn btn-primary"><i class="fas fa-images"></i> Manage Slides</button>
-            <button onclick="switchTab('notices')" class="btn btn-primary"><i class="fas fa-bullhorn"></i> Manage Notices</button>
-            <button onclick="switchTab('teachers')" class="btn btn-primary"><i class="fas fa-chalkboard-teacher"></i> Manage Teachers</button>
+            <button onclick="switchTab('gallery')" class="btn btn-primary"><i class="fas fa-camera"></i> Upload Activities</button>
+            <button onclick="switchTab('gallery')" class="btn btn-primary"><i class="fas fa-pen-alt"></i> Write Student Work</button>
+            <button onclick="switchTab('events')" class="btn btn-primary"><i class="fas fa-calendar-check"></i> School Calendar</button>
             <button onclick="switchTab('admissions')" class="btn btn-primary"><i class="fas fa-file-alt"></i> View Admissions</button>
             <button onclick="Admin.loadDashboard()" class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Refresh Stats</button>
           </div>
@@ -161,61 +163,80 @@
         </div>
 
         <div class="hp-sections" id="hpSections">
-          <!-- Hero Section -->
           <div class="hp-section-card" data-section="hero">
             <div class="hp-header"><div class="hp-title"><i class="fas fa-image"></i><span>Hero Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpHeroToggle" checked onchange="Admin.toggleHomeSection('hero',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('slides')">Edit</button></div></div>
-            <p class="hp-desc">Slideshow background, tagline, hero buttons. Manage slides in the Hero Slides section.</p>
+            <p class="hp-desc">Slideshow photos, school name and hero actions. Manage slides in Hero Slides.</p>
           </div>
-          <!-- About Section -->
           <div class="hp-section-card" data-section="about">
             <div class="hp-header"><div class="hp-title"><i class="fas fa-info-circle"></i><span>About Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpAboutToggle" checked onchange="Admin.toggleHomeSection('about',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('about')">Edit</button></div></div>
-            <p class="hp-desc">School history, vision, mission, values, head teacher message, block details.</p>
+            <p class="hp-desc">School history, vision, mission, values, head teacher message, General &amp; Technical block descriptions.</p>
           </div>
-          <!-- Stats Section -->
           <div class="hp-section-card" data-section="stats">
             <div class="hp-header"><div class="hp-title"><i class="fas fa-chart-bar"></i><span>Stats Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpStatsToggle" checked onchange="Admin.toggleHomeSection('stats',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('stats')">Edit</button></div></div>
-            <p class="hp-desc">Students enrolled, teachers & staff, graduates, years running.</p>
+            <p class="hp-desc">Students enrolled, teachers &amp; staff, graduates, years running.</p>
           </div>
-          <!-- Notices Section -->
           <div class="hp-section-card" data-section="notices">
-            <div class="hp-header"><div class="hp-title"><i class="fas fa-bullhorn"></i><span>Notice Board</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpNoticesToggle" checked onchange="Admin.toggleHomeSection('notices',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('notices')">Edit</button></div></div>
-            <p class="hp-desc">Annual work plan calendar and Nepali calendar on the notice board.</p>
+            <div class="hp-header"><div class="hp-title"><i class="fas fa-camera"></i><span>School Activities and Program</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpNoticesToggle" checked onchange="Admin.toggleHomeSection('notices',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('gallery')">Edit</button></div></div>
+            <p class="hp-desc">Activity photo albums and student articles, poems, stories &amp; drawings with category tabs.</p>
           </div>
-          <!-- Programs Section -->
           <div class="hp-section-card" data-section="programs">
-            <div class="hp-header"><div class="hp-title"><i class="fas fa-book"></i><span>Programs Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpProgramsToggle" checked onchange="Admin.toggleHomeSection('programs',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('programs')">Edit</button></div></div>
-            <p class="hp-desc">Academic programs (General & Technical) with subjects and descriptions.</p>
+            <div class="hp-header"><div class="hp-title"><i class="fas fa-book"></i><span>General &amp; Technical Blocks</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpProgramsToggle" checked onchange="Admin.toggleHomeSection('programs',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('about')">Edit</button></div></div>
+            <p class="hp-desc">Shows or hides the General Block and Technical Block cards inside the About section.</p>
           </div>
-          <!-- Teachers Section -->
           <div class="hp-section-card" data-section="teachers">
-            <div class="hp-header"><div class="hp-title"><i class="fas fa-chalkboard-teacher"></i><span>Teachers Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpTeachersToggle" checked onchange="Admin.toggleHomeSection('teachers',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('teachers')">Edit</button></div></div>
-            <p class="hp-desc">Teacher profiles with photos, subjects, qualifications.</p>
+            <div class="hp-header"><div class="hp-title"><i class="fas fa-chalkboard-teacher"></i><span>Teachers</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpTeachersToggle" checked onchange="Admin.toggleHomeSection('teachers',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('teachers')">Edit</button></div></div>
+            <p class="hp-desc">Teacher profiles with photos, subjects, designations and qualifications.</p>
           </div>
-          <!-- Staff Section -->
           <div class="hp-section-card" data-section="staff">
-            <div class="hp-header"><div class="hp-title"><i class="fas fa-users"></i><span>Staff Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpStaffToggle" checked onchange="Admin.toggleHomeSection('staff',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('staff')">Edit</button></div></div>
+            <div class="hp-header"><div class="hp-title"><i class="fas fa-users"></i><span>Staff</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpStaffToggle" checked onchange="Admin.toggleHomeSection('staff',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('staff')">Edit</button></div></div>
             <p class="hp-desc">Non-teaching staff profiles.</p>
           </div>
-          <!-- Gallery Section -->
-          <div class="hp-section-card" data-section="gallery">
-            <div class="hp-header"><div class="hp-title"><i class="fas fa-camera"></i><span>Gallery Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpGalleryToggle" checked onchange="Admin.toggleHomeSection('gallery',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('gallery')">Edit</button></div></div>
-            <p class="hp-desc">Photo collections with categories (Events, Graduation, Lab, Trip).</p>
-          </div>
-          <!-- Events Section -->
           <div class="hp-section-card" data-section="events">
-            <div class="hp-header"><div class="hp-title"><i class="fas fa-calendar-check"></i><span>Events Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpEventsToggle" checked onchange="Admin.toggleHomeSection('events',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('events')">Edit</button></div></div>
-            <p class="hp-desc">Events timeline displayed on the homepage.</p>
+            <div class="hp-header"><div class="hp-title"><i class="fas fa-calendar-check"></i><span>School Calendar</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpEventsToggle" checked onchange="Admin.toggleHomeSection('events',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('events')">Edit</button></div></div>
+            <p class="hp-desc">Interactive BS calendar with clickable day details, holidays, annual plan and school programs.</p>
           </div>
-          <!-- Testimonials Section -->
           <div class="hp-section-card" data-section="testimonials">
-            <div class="hp-header"><div class="hp-title"><i class="fas fa-quote-right"></i><span>Testimonials Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpTestimonialsToggle" checked onchange="Admin.toggleHomeSection('testimonials',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('testimonials')">Edit</button></div></div>
-            <p class="hp-desc">Student/parent testimonials slider.</p>
+            <div class="hp-header"><div class="hp-title"><i class="fas fa-quote-right"></i><span>Testimonials</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpTestimonialsToggle" checked onchange="Admin.toggleHomeSection('testimonials',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('testimonials')">Edit</button></div></div>
+            <p class="hp-desc">Student and parent testimonials slider.</p>
           </div>
-          <!-- Admission Section -->
           <div class="hp-section-card" data-section="admission">
-            <div class="hp-header"><div class="hp-title"><i class="fas fa-user-plus"></i><span>Admission Section</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpAdmissionToggle" checked onchange="Admin.toggleHomeSection('admission',this.checked)"><span class="slider"></span></label></div></div>
-            <p class="hp-desc">Online admission form with 6 steps.</p>
+            <div class="hp-header"><div class="hp-title"><i class="fas fa-user-plus"></i><span>Online Admission</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpAdmissionToggle" checked onchange="Admin.toggleHomeSection('admission',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('admissions')">View</button></div></div>
+            <p class="hp-desc">Six-step online admission form and submitted applications.</p>
           </div>
+          <div class="hp-section-card" data-section="contact">
+            <div class="hp-header"><div class="hp-title"><i class="fas fa-envelope"></i><span>Contact Us</span></div><div class="hp-actions"><label class="switch"><input type="checkbox" id="hpContactToggle" checked onchange="Admin.toggleHomeSection('contact',this.checked)"><span class="slider"></span></label><button class="btn-sm btn-primary" onclick="switchTab('settings')">Edit</button></div></div>
+            <p class="hp-desc">Address, phone, email and block map links from School Settings.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SECTION TITLES & TEXT ===== -->
+      <section id="sectionTexts" class="admin-section">
+        <div class="section-top">
+          <div>
+            <h3 class="section-title">Section Titles &amp; Text</h3>
+            <p class="section-sub">Edit the headings and subtitles shown in each section of the homepage. Leave a field blank to keep the default.</p>
+          </div>
+        </div>
+        <div class="section-content">
+          <div class="form-grid">
+            <div class="form-group"><label>About — Heading</label><input type="text" id="stxt-aboutTitle" placeholder="About Our School"></div>
+            <div class="form-group"><label>About — History Details</label><textarea id="stxt-schoolHistory" rows="3"></textarea></div>
+            <div class="form-group full-width"><label>About — Present Details</label><textarea id="stxt-schoolPresent" rows="3"></textarea></div>
+            <div class="form-group"><label>Stats — Heading</label><input type="text" id="stxt-statsTitle" placeholder="By the Numbers"></div>
+            <div class="form-group"><label>Activities &amp; Program — Heading</label><input type="text" id="stxt-activitiesTitle" placeholder="School Activities and Program"></div>
+            <div class="form-group full-width"><label>Activities &amp; Program — Subtitle</label><textarea id="stxt-activitiesSubtitle" rows="2"></textarea></div>
+            <div class="form-group"><label>Teachers — Heading</label><input type="text" id="stxt-teachersTitle" placeholder="Our Teachers"></div>
+            <div class="form-group"><label>Staff — Heading</label><input type="text" id="stxt-staffTitle" placeholder="Our Staff"></div>
+            <div class="form-group"><label>School Calendar — Heading</label><input type="text" id="stxt-calendarTitle" placeholder="School Calendar 2083"></div>
+            <div class="form-group"><label>School Calendar — Subtitle</label><textarea id="stxt-calendarSubtitle" rows="2"></textarea></div>
+            <div class="form-group"><label>Testimonials — Heading</label><input type="text" id="stxt-testimonialsTitle" placeholder="What People Say"></div>
+            <div class="form-group"><label>Admission — Heading</label><input type="text" id="stxt-admissionTitle" placeholder="Online Admission"></div>
+            <div class="form-group"><label>Admission — Subtitle</label><input type="text" id="stxt-admissionSubtitle" placeholder="Fill out the form below to apply for admission"></div>
+            <div class="form-group"><label>Contact — Heading</label><input type="text" id="stxt-contactTitle" placeholder="Contact Us"></div>
+            <div class="form-group"><label>Contact — Subtitle</label><input type="text" id="stxt-contactSubtitle" placeholder="Get in touch with Shree Saraswati Secondary School, Johang, Gulmi."></div>
+          </div>
+          <button class="btn-primary btn-save" onclick="Admin.saveSectionTexts()"><i class="fas fa-save"></i> Save Section Texts</button>
         </div>
       </section>
 
@@ -371,23 +392,38 @@
         </div>
       </section>
 
-      <!-- ===== GALLERY ===== -->
+      <!-- ===== ACTIVITIES & PROGRAM (GALLERY + STUDENT WORKS) ===== -->
       <section id="gallery" class="admin-section">
         <div class="section-top">
           <div>
-            <h3 class="section-title">Gallery</h3>
-            <p class="section-sub">Upload Friday programs, lab work, inter-house competitions and student work for the School Activities and Program board.</p>
+            <h3 class="section-title">Activities &amp; Program</h3>
+            <p class="section-sub">Upload school activity photos and publish student articles, poems, stories and drawings for the homepage Activities board.</p>
           </div>
         </div>
-        <div class="section-header"><h3>Gallery Images</h3><div class="section-tools"><span class="item-count" id="galleryCount">0 images</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('gallery')"><i class="fas fa-plus"></i> Add</button></div></div>
+
+        <div class="section-header"><h3>Upload Activity Photos</h3><div class="section-tools"><span class="item-count" id="galleryCount">0 images</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('galleryPhotosForm')"><i class="fas fa-plus"></i> Upload</button></div></div>
         <div class="gallery-grid" id="galleryGrid"></div>
-        <div class="add-form"><h3>Add Image</h3>
+        <div class="add-form" id="galleryPhotosForm"><h3>Add Activity Photos</h3>
           <div class="form-grid">
-            <div class="form-group"><label>Image *</label><input type="file" id="galleryImage" accept="image/*"></div>
-            <div class="form-group"><label>Caption</label><input type="text" id="galleryCaption"></div>
-            <div class="form-group"><label>Category</label><select id="galleryCategory"><option value="friday">Friday Programs</option><option value="lab">Lab Works</option><option value="interhouse">Inter-house Competitions</option><option value="articles">Student Articles</option><option value="drawings">Student Drawings</option><option value="poems">Poems &amp; Stories</option><option value="events">Events</option><option value="graduation">Graduation</option><option value="trip">Trip</option></select></div>
+            <div class="form-group"><label>Images * (multiple allowed)</label><input type="file" id="galleryImage" accept="image/*" multiple></div>
+            <div class="form-group"><label>Caption</label><input type="text" id="galleryCaption" placeholder="Optional caption for all selected photos"></div>
+            <div class="form-group"><label>Album Category</label><select id="galleryCategory"><option value="friday">Friday Programs</option><option value="lab">Lab Works</option><option value="interhouse">Inter-house Competitions</option><option value="articles">Student Articles</option><option value="drawings">Student Drawings</option><option value="poems">Poems &amp; Stories</option><option value="events">School Events</option><option value="graduation">Farewell &amp; Graduation</option><option value="trip">School Trips</option></select></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addGallery()"><i class="fas fa-plus"></i> Add Image</button>
+          <button class="btn-primary" onclick="Admin.addGallery()"><i class="fas fa-plus"></i> Upload Photos</button>
+        </div>
+
+        <div class="section-header" style="margin-top:32px"><h3>Student Writing &amp; Artwork</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search student works..." oninput="Admin.filterList('worksList', this.value)"><span class="item-count" id="worksCount">0 works</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('studentWorkForm')"><i class="fas fa-plus"></i> Write</button></div></div>
+        <div class="notices-list" id="worksList"></div>
+        <div class="add-form" id="studentWorkForm"><h3 id="workFormTitle">Write Student Work</h3>
+          <div class="form-grid">
+            <div class="form-group"><label>Title *</label><input type="text" id="workTitle" placeholder="Article, poem or story title"></div>
+            <div class="form-group"><label>Category</label><select id="workCategory"><option value="articles">Student Articles</option><option value="poems">Poems &amp; Stories</option><option value="drawings">Student Drawings</option><option value="friday">Friday Programs</option><option value="lab">Lab Works</option><option value="interhouse">Inter-house Competitions</option></select></div>
+            <div class="form-group"><label>Student Name</label><input type="text" id="workAuthor" placeholder="Author or class section"></div>
+            <div class="form-group"><label>Class / Grade</label><input type="text" id="workGrade" placeholder="e.g. Grade 10"></div>
+            <div class="form-group full-width"><label>Writing *</label><textarea id="workBody" rows="8" placeholder="Write the full article, poem or story here. Line breaks are preserved."></textarea></div>
+            <div class="form-group full-width"><label>Optional Photo / Scanned Page</label><input type="file" id="workImage" accept="image/*" onchange="previewImage(this,'workImagePreview')"><div id="workImagePreview" class="image-preview"></div></div>
+          </div>
+          <button class="btn-primary" onclick="Admin.saveWork()"><i class="fas fa-save"></i> Publish Student Work</button>
         </div>
       </section>
 
@@ -395,8 +431,8 @@
       <section id="events" class="admin-section">
         <div class="section-top">
           <div>
-            <h3 class="section-title">Events</h3>
-            <p class="section-sub">Track school events and activities.</p>
+            <h3 class="section-title">School Calendar</h3>
+            <p class="section-sub">Add programs, exams, competitions and holidays to the interactive homepage calendar. Photos attached here also appear in the Activities board.</p>
           </div>
         </div>
         <div class="section-header"><h3>All Events</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search events..." oninput="Admin.filterList('eventsList', this.value)"><span class="item-count" id="eventsCount">0 events</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('events')"><i class="fas fa-plus"></i> Add</button></div></div>
