@@ -785,7 +785,13 @@ const Admin = {
   async loadTestimonials() {
     var testimonials = await DataStore.get('TESTIMONIALS') || [];
     var container = document.getElementById('testimonialsGrid');
-    function card(t) { var photo=t.photo_url||t.photo||''; var placeholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#f5a623" width="100" height="100"/><text x="50" y="60" text-anchor="middle" fill="white" font-size="40">T</text></svg>'); return '<div class="testimonial-row"><img src="'+escapeAdminAttr(photo||placeholder)+'" alt="'+escapeAdminAttr(t.name||'')+'" onerror="this.src=\''+placeholder+'\'"><div class="testimonial-body"><h4>'+escapeAdminHtml(t.name||'')+'</h4><span class="trole">'+escapeAdminHtml(t.role||'')+'</span><p class="tquote">"'+escapeAdminHtml(t.quote||'')+'"</p></div><div class="item-actions"><button class="btn-edit" onclick="Admin.editTestimonial(\''+escapeAdminAttr(t.id)+'\')">Edit</button><button class="btn-delete" onclick="Admin.deleteTestimonial(\''+escapeAdminAttr(t.id)+'\')">Delete</button></div></div>'; }
+    function card(t) {
+      var photo=t.photo_url||t.photo||'';
+      var placeholder='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect fill="#f5a623" width="100" height="100"/><text x="50" y="60" text-anchor="middle" fill="white" font-size="40">T</text></svg>');
+      var quote = String(t.quote || '');
+      var shortQuote = quote.length > 140 ? quote.slice(0, 140).trim() + '...' : quote;
+      return '<div class="testimonial-row"><img src="'+escapeAdminAttr(photo||placeholder)+'" alt="'+escapeAdminAttr(t.name||'')+'" onerror="this.src=\''+placeholder+'\'"><div class="testimonial-body"><h4>'+escapeAdminHtml(t.name||'')+'</h4><span class="trole">'+escapeAdminHtml(t.role||'')+'</span><p class="tquote" title="'+escapeAdminAttr(quote)+'">"'+escapeAdminHtml(shortQuote)+'"</p></div><div class="item-actions"><button class="btn-edit" onclick="Admin.editTestimonial(\''+escapeAdminAttr(t.id)+'\')">Edit</button><button class="btn-delete" onclick="Admin.deleteTestimonial(\''+escapeAdminAttr(t.id)+'\')">Delete</button></div></div>';
+    }
     if (Array.isArray(testimonials) && testimonials.length) container.innerHTML = testimonials.map(card).join(''); else container.innerHTML = '<p>No testimonials yet.</p>';
     document.getElementById('testimonialsCount').textContent = (testimonials||[]).length + ' testimonials';
     var dash = document.getElementById('dashTestimonials'); if (dash) dash.textContent = (testimonials||[]).length;

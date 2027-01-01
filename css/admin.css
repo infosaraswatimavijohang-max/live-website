@@ -459,4 +459,5 @@ input:checked + .slider:before { transform: translateX(20px); }
 .notice-item,.event-item,.slide-item,.marquee-item{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
 .program-card-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .program-meta,.muted-note{color:var(--text-muted,#6b7280);font-size:.9rem}
+.testimonial-row .tquote{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:72ch;white-space:normal}
 @media(max-width:700px){.subject-edit-row{grid-template-columns:1fr}.notice-item,.event-item,.slide-item,.marquee-item{flex-direction:column}}
