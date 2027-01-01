@@ -379,33 +379,45 @@ function fileToBase64(file) {
 
 function showToast(message, type) {
   type = type || 'success';
+  var fixed = document.getElementById('toast');
+  var fixedMsg = document.getElementById('toastMsg');
+  if (fixed && fixedMsg) {
+    fixed.className = 'toast toast-' + type + ' show';
+    fixedMsg.textContent = String(message == null ? '' : message);
+    clearTimeout(fixed._hideTimer);
+    fixed._hideTimer = setTimeout(function () { fixed.classList.remove('show', 'toast-success', 'toast-error'); }, 3200);
+    return;
+  }
   var toast = document.createElement('div');
   toast.className = 'toast toast-' + type;
-  toast.innerHTML = '<span>' + message + '</span><button onclick="this.parentElement.remove()">&times;</button>';
+  var span = document.createElement('span');
+  span.textContent = String(message == null ? '' : message);
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = '×';
+  btn.onclick = function () { toast.remove(); };
+  toast.appendChild(span);
+  toast.appendChild(btn);
   document.body.appendChild(toast);
   setTimeout(function () { toast.classList.add('show'); }, 10);
   setTimeout(function () {
     toast.classList.remove('show');
     setTimeout(function () { toast.remove(); }, 300);
-  }, 3000);
+  }, 3200);
 }
 
 async function seedData() {
+  // CMS-safe seeding: never clear/overwrite live data. Only fill missing local defaults.
+  // Teachers/staff/gallery on live DB are authoritative (portal-managed / static public merge).
+  if (localStorage.getItem('sss_seeded_v2')) return;
   try {
-    const { data: existing } = await supabase.select('site_settings', { limit: 1, select: 'id' });
-    if (existing && existing.length) {
-      await seedTeachers();
-      await seedStaff();
-      await seedGallery();
+    const { data: existing, error } = await supabase.select('site_settings', { limit: 1, select: 'id' });
+    if (!error && existing && existing.length) {
+      localStorage.setItem('sss_seeded_v2', 'true');
       return;
     }
   } catch (e) {
-    if (localStorage.getItem('sss_settings')) {
-      seedLocalTeachers();
-      seedLocalStaff();
-      seedLocalGallery();
-      return;
-    }
+    // fall through to local defaults only
   }
 
   const settings = {
@@ -420,60 +432,29 @@ async function seedData() {
     logo: '',
     facebook: '',
     youtube: '',
-    mapUrl: ''
+    mapUrl: '',
+    admissionEnabled: true
   };
-  try {
-    await supabase.upsert('site_settings', { id: 1, ...settings });
 
-      await supabase.insert('slides', [
-      { id: '1', title: 'Welcome to Shree Saraswati Secondary School', subtitle: 'Empowering students through quality education since 2016', btn_text: 'Learn More', btn_link: '#about', image_url: 'assets/images/General Block.webp', sort_order: 1 },
-      { id: '2', title: 'Technical Education', subtitle: 'Computer Engineering for Grade 9-12', btn_text: 'View Programs', btn_link: '#programs', image_url: 'assets/images/Technical Block.webp', sort_order: 2 }
-    ]);
+  const hasLocal = !!(localStorage.getItem('sss_SETTINGS') || localStorage.getItem('sss_site_settings'));
+  if (hasLocal) { localStorage.setItem('sss_seeded_v2', 'true'); return; }
 
-    await supabase.upsert('about', { id: 1,
-      history: 'We started our journey on 17th Bhadra, 2016 B.S. with a simple but powerful dream: to bring quality education to the children of Gulmi.',
-      vision: 'To be a recognized leader in technical and vocational education that produces competent, innovative, and globally competitive professionals. Empowering students to drive economic growth and adapt to changing industry technologies.',
-      mission: 'To provide high-quality, hands-on training that bridges the gap between education and employment. Equipping learners with practical skills, fostering entrepreneurship, and meeting the specific needs of local and global labor markets.',
-      values: 'Quality: Maintaining high standards in teaching, tools, and student performance.\nInclusivity: Offering equal access, fair treatment, and support for all diverse and marginalized learners.\nIntegrity: Acting with honesty, accountability, and strong professional ethics.\nInnovation: Encouraging creative thinking, modern digital tools, and problem-solving.\nCollaboration: Building strong partnerships with local businesses and industries to secure jobs for graduates.',
-      principal_name: 'Mr. Man Bahadur Thapa',
-      principal_message: 'Dear Students, Parents, and Well-wishers, it is my privilege to welcome you to Shree Saraswati Secondary School, where general and technical education go hand in hand. With a dedicated team of teachers and staff, we are committed to quality education that builds strong character, practical skills, and a lifelong love of learning. I believe every child can succeed when supported by caring teachers and engaged families, and I look forward to working together to help each student reach their full potential.',
-      principal_photo: 'assets/images/Teaching Staff/Man Bahadur Thapa.webp',
-      general_block: 'Our General Block offers comprehensive education from ECD through Grade 12.',
-      technical_block: 'Our Technical Block offers Computer Engineering education for Grade 9-12.'
-    });
-
-    await supabase.upsert('stats', { id: 1, students: 800, teachers: 45, staff: 6, graduates: 1200, years: 8 });
-
-    await supabase.insert('notices', [
-      { id: 'n1', title: 'Admission Open for 2083', date: '2082-12-01', content: 'Admissions are now open for all classes.', priority: 'urgent' },
-      { id: 'n2', title: 'Annual Examination Schedule', date: '2082-11-15', content: 'The annual examination schedule has been published.', priority: 'normal' },
-    ]);
-
-    await supabase.insert('programs', [
-      { id: 'p1', name: 'ECD / Nursery', description: 'Early Childhood Development', visible: true, type: 'ecd', sort_order: 1 },
-      { id: 'p8', name: 'Computer Engineering', description: 'Technical education (Grade 9-12)', visible: true, type: 'technical', sort_order: 8, subjects: JSON.stringify([{ name: 'Programming' }, { name: 'Web Technology' }]) }
-    ]);
-
-    await supabase.insert('teachers', teacherData);
-    await supabase.upsert('marquee', { id: 1, enabled: true, text: 'Welcome', items: JSON.stringify([{ text: 'Admissions Open' }]) });
-
-    DataStore._cache = {};
-    CacheManager.invalidateAll();
-    localStorage.setItem('sss_seeded', 'true');
-  } catch (e) {
-    console.warn('Supabase seeding failed, using localStorage fallback', e);
-    localStorage.setItem('sss_site_settings', JSON.stringify(settings));
-    localStorage.setItem('sss_slides', JSON.stringify([]));
-    localStorage.setItem('sss_about', JSON.stringify({}));
-    localStorage.setItem('sss_stats', JSON.stringify({}));
-    localStorage.setItem('sss_notices', JSON.stringify([]));
-    localStorage.setItem('sss_programs', JSON.stringify([]));
-    localStorage.setItem('sss_teachers', JSON.stringify(teacherData));
-    localStorage.setItem('sss_staff', JSON.stringify(staffData));
-    localStorage.setItem('sss_gallery', JSON.stringify(galleryData));
-    localStorage.setItem('sss_marquee', JSON.stringify({ enabled: true, items: [{ text: 'Admissions Open' }], text: 'Welcome' }));
-    localStorage.setItem('sss_seeded', 'true');
-  }
+  // Local-only defaults (no destructive remote writes). Admin can publish real content.
+  try { localStorage.setItem('sss_SETTINGS', JSON.stringify(settings)); } catch(e) {}
+  try { if (!localStorage.getItem('sss_ABOUT')) localStorage.setItem('sss_ABOUT', JSON.stringify({
+    history: 'We started our journey on 17th Bhadra, 2016 B.S. with a simple but powerful dream: to bring quality education to the children of Gulmi.',
+    vision: 'To be a recognized leader in technical and vocational education that produces competent, innovative, and globally competitive professionals.',
+    mission: 'To provide high-quality, hands-on training that bridges the gap between education and employment.',
+    values: 'Quality\nInclusivity\nIntegrity\nInnovation\nCollaboration',
+    principal_name: 'Mr. Man Bahadur Thapa',
+    principal_message: 'Dear Students, Parents, and Well-wishers, it is my privilege to welcome you to Shree Saraswati Secondary School.',
+    principal_photo: 'assets/images/Teaching Staff/Man Bahadur Thapa.webp',
+    general_block: 'Our General Block offers comprehensive education from ECD through Grade 12.',
+    technical_block: 'Our Technical Block offers Computer Engineering education for Grade 9-12.'
+  })); } catch(e) {}
+  try { if (!localStorage.getItem('sss_STATS')) localStorage.setItem('sss_STATS', JSON.stringify({ students: 800, teachers: 45, staff: 6, graduates: 1200, years: 8 })); } catch(e) {}
+  try { if (!localStorage.getItem('sss_MARQUEE')) localStorage.setItem('sss_MARQUEE', JSON.stringify({ enabled: true, items: [{ text: 'Admissions Open' }], text: 'Welcome' })); } catch(e) {}
+  localStorage.setItem('sss_seeded_v2', 'true');
 }
 
 var teacherData = [

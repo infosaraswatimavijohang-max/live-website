@@ -250,16 +250,16 @@
         </div>
         <div class="section-header"><h3>Current Slides</h3><div class="section-tools"><span class="item-count" id="slidesCount">0 slides</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('slides')"><i class="fas fa-plus"></i> Add Slide</button></div></div>
         <div class="slides-list" id="slidesList"></div>
-        <div class="add-form"><h3>Add New Slide</h3>
+        <div class="add-form" id="slideForm"><h3 id="slideFormTitle">Add New Slide</h3>
           <div class="form-grid">
-            <div class="form-group"><label>Image *</label><input type="file" id="slideImage" accept="image/*" onchange="previewImage(this,'slidePreview')"><div id="slidePreview" class="image-preview"></div></div>
+            <div class="form-group"><label>Image * (required for new slide)</label><input type="file" id="slideImage" accept="image/*" onchange="previewImage(this,'slidePreview')"><div id="slidePreview" class="image-preview"></div></div>
             <div class="form-group"><label>Title</label><input type="text" id="slideTitle"></div>
             <div class="form-group"><label>Subtitle</label><input type="text" id="slideSubtitle"></div>
             <div class="form-group"><label>Button Text</label><input type="text" id="slideBtnText"></div>
             <div class="form-group"><label>Button Link</label><input type="text" id="slideBtnLink"></div>
             <div class="form-group"><label>Sort Order</label><input type="number" id="slideOrder" value="1"></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addSlide()"><i class="fas fa-plus"></i> Add Slide</button>
+          <div class="form-actions"><button class="btn-primary" id="slideSaveBtn" onclick="Admin.addSlide()"><i class="fas fa-plus"></i> Add Slide</button><button type="button" class="btn-secondary" id="slideCancelBtn" onclick="Admin.cancelSlideEdit()" style="display:none">Cancel</button></div>
         </div>
       </section>
 
@@ -317,7 +317,7 @@
         </div>
         <div class="section-header"><h3>All Notices</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search notices..." oninput="Admin.filterList('noticesList', this.value)"><span class="item-count" id="noticesCount">0 notices</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('notices')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="notices-list" id="noticesList"></div>
-        <div class="add-form"><h3>Add Notice</h3>
+        <div class="add-form" id="noticeForm"><h3 id="noticeFormTitle">Add Notice</h3>
           <div class="form-grid">
             <div class="form-group"><label>Title *</label><input type="text" id="noticeTitle"></div>
             <div class="form-group"><label>Date</label><input type="date" id="noticeDate"></div>
@@ -325,7 +325,7 @@
             <div class="form-group full-width"><label>Content</label><textarea id="noticeContent" rows="3"></textarea></div>
             <div class="form-group"><label>Attachment URL</label><input type="url" id="noticeAttachment"></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addNotice()"><i class="fas fa-plus"></i> Add Notice</button>
+          <div class="form-actions"><button class="btn-primary" id="noticeSaveBtn" onclick="Admin.addNotice()"><i class="fas fa-plus"></i> Add Notice</button><button type="button" class="btn-secondary" id="noticeCancelBtn" onclick="Admin.cancelNoticeEdit()" style="display:none">Cancel</button></div>
         </div>
       </section>
 
@@ -339,12 +339,15 @@
         </div>
         <div class="section-header"><h3>Academic Programs</h3><div class="section-tools"><span class="item-count" id="programsCount">0 programs</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('programs')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="programs-grid" id="programsGrid"></div>
-        <div class="add-form"><h3>Add Program</h3>
+        <div class="add-form" id="programForm"><h3 id="programFormTitle">Add Program</h3>
           <div class="form-grid">
             <div class="form-group"><label>Program Name *</label><input type="text" id="programName"></div>
+            <div class="form-group"><label>Type</label><select id="programType"><option value="general">General</option><option value="technical">Technical</option><option value="ecd">ECD</option><option value="other">Other</option></select></div>
+            <div class="form-group"><label>Sort Order</label><input type="number" id="programOrder" value="0"></div>
             <div class="form-group full-width"><label>Description</label><textarea id="programDescription" rows="2"></textarea></div>
+            <div class="form-group full-width"><label>Subjects (optional)</label><div id="programSubjectsList" class="subjects-editor"></div><button type="button" class="btn-secondary btn-sm" onclick="Admin.addProgramSubjectDraft()"><i class="fas fa-plus"></i> Add Subject</button></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addProgram()"><i class="fas fa-plus"></i> Add Program</button>
+          <div class="form-actions"><button class="btn-primary" id="programSaveBtn" onclick="Admin.addProgram()"><i class="fas fa-plus"></i> Add Program</button><button type="button" class="btn-secondary" id="programCancelBtn" onclick="Admin.cancelProgramEdit()" style="display:none">Cancel</button></div>
         </div>
       </section>
 
@@ -358,7 +361,7 @@
         </div>
         <div class="section-header"><h3>All Teachers</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search teachers..." oninput="Admin.filterList('teachersGrid', this.value)"><span class="item-count" id="teachersCount">0 teachers</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('teachers')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="items-grid" id="teachersGrid"></div>
-        <div class="add-form"><h3>Add Teacher</h3>
+        <div class="add-form" id="teacherForm"><h3 id="teacherFormTitle">Add Teacher</h3>
           <div class="form-grid">
             <div class="form-group"><label>Name *</label><input type="text" id="teacherName"></div>
             <div class="form-group"><label>Subject</label><input type="text" id="teacherSubject"></div>
@@ -367,7 +370,7 @@
             <div class="form-group"><label>Designation</label><input type="text" id="teacherDesignation"></div>
             <div class="form-group"><label>Photo</label><input type="file" id="teacherPhoto" accept="image/*" onchange="previewImage(this,'teacherPreview')"><div id="teacherPreview" class="image-preview"></div></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addTeacher()"><i class="fas fa-plus"></i> Add Teacher</button>
+          <div class="form-actions"><button class="btn-primary" id="teacherSaveBtn" onclick="Admin.addTeacher()"><i class="fas fa-plus"></i> Add Teacher</button><button type="button" class="btn-secondary" id="teacherCancelBtn" onclick="Admin.cancelTeacherEdit()" style="display:none">Cancel</button></div>
         </div>
       </section>
 
@@ -381,14 +384,14 @@
         </div>
         <div class="section-header"><h3>All Staff</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search staff..." oninput="Admin.filterList('staffGrid', this.value)"><span class="item-count" id="staffCount">0 staff</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('staff')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="items-grid" id="staffGrid"></div>
-        <div class="add-form"><h3>Add Staff Member</h3>
+        <div class="add-form" id="staffForm"><h3 id="staffFormTitle">Add Staff Member</h3>
           <div class="form-grid">
             <div class="form-group"><label>Name *</label><input type="text" id="staffName"></div>
             <div class="form-group"><label>Position</label><input type="text" id="staffPosition"></div>
             <div class="form-group"><label>Contact</label><input type="text" id="staffContact"></div>
             <div class="form-group"><label>Photo</label><input type="file" id="staffPhoto" accept="image/*" onchange="previewImage(this,'staffPreview')"><div id="staffPreview" class="image-preview"></div></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addStaff()"><i class="fas fa-plus"></i> Add Staff</button>
+          <div class="form-actions"><button class="btn-primary" id="staffSaveBtn" onclick="Admin.addStaff()"><i class="fas fa-plus"></i> Add Staff</button><button type="button" class="btn-secondary" id="staffCancelBtn" onclick="Admin.cancelStaffEdit()" style="display:none">Cancel</button></div>
         </div>
       </section>
 
@@ -403,13 +406,13 @@
 
         <div class="section-header"><h3>Upload Activity Photos</h3><div class="section-tools"><span class="item-count" id="galleryCount">0 images</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('galleryPhotosForm')"><i class="fas fa-plus"></i> Upload</button></div></div>
         <div class="gallery-grid" id="galleryGrid"></div>
-        <div class="add-form" id="galleryPhotosForm"><h3>Add Activity Photos</h3>
+        <div class="add-form" id="galleryPhotosForm"><h3 id="galleryFormTitle">Add Activity Photos</h3>
           <div class="form-grid">
-            <div class="form-group"><label>Images * (multiple allowed)</label><input type="file" id="galleryImage" accept="image/*" multiple></div>
+            <div class="form-group"><label>Images * (multiple for new; one to replace when editing)</label><input type="file" id="galleryImage" accept="image/*" multiple></div>
             <div class="form-group"><label>Caption</label><input type="text" id="galleryCaption" placeholder="Optional caption for all selected photos"></div>
             <div class="form-group"><label>Album Category</label><select id="galleryCategory"><option value="friday">Friday Programs</option><option value="lab">Lab Works</option><option value="interhouse">Inter-house Competitions</option><option value="articles">Student Articles</option><option value="drawings">Student Drawings</option><option value="poems">Poems &amp; Stories</option><option value="events">School Events</option><option value="graduation">Farewell &amp; Graduation</option><option value="trip">School Trips</option></select></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addGallery()"><i class="fas fa-plus"></i> Upload Photos</button>
+          <div class="form-actions"><button class="btn-primary" id="gallerySaveBtn" onclick="Admin.addGallery()"><i class="fas fa-plus"></i> Upload Photos</button><button type="button" class="btn-secondary" id="galleryCancelBtn" onclick="Admin.cancelGalleryEdit()" style="display:none">Cancel</button></div>
         </div>
 
         <div class="section-header" style="margin-top:32px"><h3>Student Writing &amp; Artwork</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search student works..." oninput="Admin.filterList('worksList', this.value)"><span class="item-count" id="worksCount">0 works</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('studentWorkForm')"><i class="fas fa-plus"></i> Write</button></div></div>
@@ -423,7 +426,7 @@
             <div class="form-group full-width"><label>Writing *</label><textarea id="workBody" rows="8" placeholder="Write the full article, poem or story here. Line breaks are preserved."></textarea></div>
             <div class="form-group full-width"><label>Optional Photo / Scanned Page</label><input type="file" id="workImage" accept="image/*" onchange="previewImage(this,'workImagePreview')"><div id="workImagePreview" class="image-preview"></div></div>
           </div>
-          <button class="btn-primary" onclick="Admin.saveWork()"><i class="fas fa-save"></i> Publish Student Work</button>
+          <div class="form-actions"><button class="btn-primary" id="workSaveBtn" onclick="Admin.saveWork()"><i class="fas fa-save"></i> Publish Student Work</button><button type="button" class="btn-secondary" id="workCancelBtn" onclick="Admin.cancelWorkEdit()">Cancel</button></div>
         </div>
       </section>
 
@@ -437,14 +440,15 @@
         </div>
         <div class="section-header"><h3>All Events</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search events..." oninput="Admin.filterList('eventsList', this.value)"><span class="item-count" id="eventsCount">0 events</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('events')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="events-list" id="eventsList"></div>
-        <div class="add-form"><h3>Add Event</h3>
+        <div class="add-form" id="eventForm"><h3 id="eventFormTitle">Add Event</h3>
           <div class="form-grid">
             <div class="form-group"><label>Title *</label><input type="text" id="eventTitle"></div>
             <div class="form-group"><label>Date</label><input type="date" id="eventDate"></div>
+            <div class="form-group"><label>Category</label><select id="eventCategory"><option value="event">School Event</option><option value="exam">Exam</option><option value="holiday">Holiday</option><option value="meeting">Meeting</option><option value="sports">Sports</option><option value="cultural">Cultural</option><option value="training">Training</option></select></div>
             <div class="form-group full-width"><label>Description</label><textarea id="eventDescription" rows="2"></textarea></div>
-            <div class="form-group"><label>Image</label><input type="file" id="eventImage" accept="image/*"></div>
+            <div class="form-group"><label>Image</label><input type="file" id="eventImage" accept="image/*" onchange="previewImage(this,'eventImagePreview')"><div id="eventImagePreview" class="image-preview"></div></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addEvent()"><i class="fas fa-plus"></i> Add Event</button>
+          <div class="form-actions"><button class="btn-primary" id="eventSaveBtn" onclick="Admin.addEvent()"><i class="fas fa-plus"></i> Add Event</button><button type="button" class="btn-secondary" id="eventCancelBtn" onclick="Admin.cancelEventEdit()" style="display:none">Cancel</button></div>
         </div>
       </section>
 
@@ -458,14 +462,14 @@
         </div>
         <div class="section-header"><h3>All Testimonials</h3><div class="section-tools"><input type="search" class="admin-search" placeholder="Search testimonials..." oninput="Admin.filterList('testimonialsGrid', this.value)"><span class="item-count" id="testimonialsCount">0 testimonials</span><button type="button" class="btn-sm btn-primary" onclick="Admin.scrollToForm('testimonials')"><i class="fas fa-plus"></i> Add</button></div></div>
         <div class="testimonials-grid" id="testimonialsGrid"></div>
-        <div class="add-form"><h3>Add Testimonial</h3>
+        <div class="add-form" id="testimonialForm"><h3 id="testimonialFormTitle">Add Testimonial</h3>
           <div class="form-grid">
             <div class="form-group"><label>Name *</label><input type="text" id="testimonialName"></div>
             <div class="form-group"><label>Designation</label><input type="text" id="testimonialDesignation"></div>
             <div class="form-group full-width"><label>Message *</label><textarea id="testimonialMessage" rows="3"></textarea></div>
-            <div class="form-group"><label>Photo</label><input type="file" id="testimonialPhoto" accept="image/*"></div>
+            <div class="form-group"><label>Photo</label><input type="file" id="testimonialPhoto" accept="image/*" onchange="previewImage(this,'testimonialPhotoPreview')"><div id="testimonialPhotoPreview" class="image-preview"></div></div>
           </div>
-          <button class="btn-primary" onclick="Admin.addTestimonial()"><i class="fas fa-plus"></i> Add Testimonial</button>
+          <div class="form-actions"><button class="btn-primary" id="testimonialSaveBtn" onclick="Admin.addTestimonial()"><i class="fas fa-plus"></i> Add Testimonial</button><button type="button" class="btn-secondary" id="testimonialCancelBtn" onclick="Admin.cancelTestimonialEdit()" style="display:none">Cancel</button></div>
         </div>
       </section>
 
@@ -485,9 +489,9 @@
           <div class="form-group"><label>Static Text (prefix)</label><input type="text" id="marqueeText"></div>
           <div class="section-header"><h3>Marquee Items</h3><span id="marqueeCount">0 items</span></div>
           <div class="marquee-list" id="marqueeList"></div>
-          <div class="add-form"><h3>Add Item</h3>
+          <div class="add-form" id="marqueeForm"><h3 id="marqueeFormTitle">Add Item</h3>
             <div class="form-group"><label>Text</label><input type="text" id="marqueeItemText"></div>
-            <button class="btn-primary" onclick="Admin.addMarqueeItem()"><i class="fas fa-plus"></i> Add Item</button>
+            <div class="form-actions"><button class="btn-primary" id="marqueeAddBtn" onclick="Admin.addMarqueeItem()"><i class="fas fa-plus"></i> Add Item</button><button type="button" class="btn-secondary" id="marqueeCancelBtn" onclick="Admin.cancelMarqueeEdit()" style="display:none">Cancel</button></div>
           </div>
         </div>
       </section>

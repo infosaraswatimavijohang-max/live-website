@@ -134,6 +134,8 @@
 <script src="js/data.js"></script>
 <script>
 (async function(){
+  function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+  function safeUrl(v){ v=String(v||'').trim(); return /^(https?:|mailto:|tel:|#|\/|assets\/)/i.test(v) ? v : ''; }
   var c=document.getElementById('noticesFullList');
   if(!c) return;
   var html = '';
@@ -142,24 +144,26 @@
   var monthEvents = ANNUAL_PLAN[monthName] || [];
   var displayEvents = monthEvents.filter(function(a){ return !/vacation|holiday/i.test(a.activity); });
   if (displayEvents.length) {
-    html += '<div class="notice-month-label">' + monthName + ' Events</div>';
+    html += '<div class="notice-month-label">' + esc(monthName) + ' Events</div>';
     html += displayEvents.map(function(a){
-      return '<div class="notice-row"><span class="ndate">'+a.date+'</span><span class="ntitle">'+a.activity+' <span class="nsnippet">'+(a.responsible||'')+'</span></span><span class="nbadge event">Event</span></div>';
+      return '<div class="notice-row"><span class="ndate">'+esc(a.date)+'</span><span class="ntitle">'+esc(a.activity)+' <span class="nsnippet">'+esc(a.responsible||'')+'</span></span><span class="nbadge event">Event</span></div>';
     }).join('');
   }
   var notices;
   try { notices = await DataStore.get('NOTICES'); } catch(e) {}
   if (!notices || !notices.length) {
-    try { var d=JSON.parse(localStorage.getItem('sss_notices')); if (Array.isArray(d)&&d.length) notices=d; } catch(e) {}
+    try { var d=JSON.parse(localStorage.getItem('sss_notices')||localStorage.getItem('sss_NOTICES')||'[]'); if (Array.isArray(d)&&d.length) notices=d; } catch(e) {}
   }
   if(notices&&notices.length){
     html += '<div class="notice-month-label">Notices</div>';
-    html += notices.map(function(n){
-      var snippet = (n.content || '').length > 100 ? n.content.substring(0, 100) + '...' : (n.content || '');
+    html += (Array.isArray(notices)?notices:[]).map(function(n){
+      var snippet = (n.content || '').length > 140 ? n.content.substring(0, 140) + '...' : (n.content || '');
+      var date = n.date || n.date_bs || (n.created_at ? String(n.created_at).slice(0,10) : '');
+      var att = safeUrl(n.attachment_url || n.attachment || '');
       return '<div class="notice-row">'+
-        '<span class="ndate">'+n.date+'</span>'+
-        '<span class="ntitle">'+n.title+' <span class="nsnippet">'+snippet+'</span></span>'+
-        '<span class="nbadge '+(n.priority||'normal')+'">'+(n.priority||'normal')+'</span>'+
+        '<span class="ndate">'+esc(date)+'</span>'+
+        '<span class="ntitle">'+esc(n.title||'')+' <span class="nsnippet">'+esc(snippet)+'</span>' + (att ? ' <a href="'+esc(att)+'" target="_blank" rel="noopener" class="notice-attachment">Attachment</a>' : '') + '</span>'+
+        '<span class="nbadge '+esc(n.priority||'normal')+'">'+esc(n.priority||'normal')+'</span>'+
         '</div>';
     }).join('');
   }

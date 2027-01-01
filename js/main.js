@@ -78,20 +78,30 @@ var App = {
   async loadSectionTexts() {
     var texts = {};
     try {
-      var res = await supabase.select('site_settings', { select: 'section_texts', limit: 1 });
-      if (res && !res.error && res.data && res.data.length && res.data[0].section_texts) {
-        texts = typeof res.data[0].section_texts === 'string'
-          ? JSON.parse(res.data[0].section_texts)
-          : res.data[0].section_texts;
-      }
+      var settings = await DataStore.get('SETTINGS');
+      if (settings && settings.section_texts) texts = settings.section_texts;
     } catch (e) {}
-    if (!Object.keys(texts).length) {
-      try { texts = JSON.parse(localStorage.getItem('sss_section_texts') || '{}') || {}; } catch (e2) { texts = {}; }
+    if (!Object.keys(texts || {}).length) {
+      try {
+        var res = await supabase.select('site_settings', { select: 'section_texts', limit: 1 });
+        if (res && !res.error && res.data && res.data.length && res.data[0].section_texts) {
+          texts = typeof res.data[0].section_texts === 'string' ? JSON.parse(res.data[0].section_texts) : res.data[0].section_texts;
+        }
+      } catch (e2) {}
     }
-    Object.keys(texts).forEach(function (key) {
+    if (!Object.keys(texts || {}).length) {
+      try { texts = JSON.parse(localStorage.getItem('sss_section_texts') || '{}') || {}; } catch (e3) { texts = {}; }
+    }
+    Object.keys(texts || {}).forEach(function (key) {
       var el = document.getElementById('st-' + key);
       if (el && texts[key]) el.textContent = texts[key];
     });
+    // hydrate common header/footer/contact fields when present on non-home pages too
+    var settings = this._settings || {};
+    var pairs = { schoolName: settings.schoolName, schoolTagline: settings.tagline, footerSchoolName: settings.schoolName, footerTagline: settings.tagline, footerAddress: settings.address, contactAddress: settings.address };
+    Object.keys(pairs).forEach(function(id){ var el=document.getElementById(id); if(el && pairs[id]) el.textContent = pairs[id]; });
+    var logo = settings.logo || 'assets/images/School circular logo.webp';
+    ['schoolLogo','footerLogo'].forEach(function(id){ var el=document.getElementById(id); if(el && !el.dataset.locked) el.src = logo; });
   },
 
   _lazyLoadSections(sections) {
@@ -235,30 +245,36 @@ var App = {
     if (taglineEl) taglineEl.textContent = settings.tagline || '\u0936\u093f\u0915\u094d\u0937\u093e \u0928\u0948 \u0938\u0936\u0915\u094d\u0924\u093f\u0915\u0930\u0923';
   },
 
-  renderAbout() { return DataStore.get('ABOUT').then(function (about) {
+  renderAbout() { return Promise.all([DataStore.get('ABOUT'), DataStore.get('STATS')]).then(function (res) {
+    var about = res[0]; var stats = res[1] || {};
     if (Array.isArray(about)) about = about[0] || null;
     about = about || {};
     var settings = App._settings || {};
     var estEl = document.getElementById('establishedDate');
     if (estEl) estEl.textContent = settings.established || '2016 BS 17th Bhadra';
-    var histEl = document.getElementById('aboutHistory');
-    if (histEl) histEl.textContent = about.history || 'Shree Saraswati Secondary School is committed to providing quality education.';
+    var histEl = document.getElementById('aboutHistory') || document.getElementById('schoolHistory');
+    if (histEl && (about.history || about.school_history)) histEl.textContent = about.history || about.school_history;
+    var presentEl = document.getElementById('schoolPresent');
+    if (presentEl && about.present_details) presentEl.textContent = about.present_details;
     var visEl = document.getElementById('aboutVision');
-    if (visEl) visEl.textContent = about.vision || 'To be a recognized leader in technical and vocational education that produces competent, innovative, and globally competitive professionals. Empowering students to drive economic growth and adapt to changing industry technologies.';
+    if (visEl && (about.vision || about.vision_text)) visEl.textContent = about.vision || about.vision_text;
     var missEl = document.getElementById('aboutMission');
-    if (missEl) missEl.textContent = about.mission || 'To provide high-quality, hands-on training that bridges the gap between education and employment. Equipping learners with practical skills, fostering entrepreneurship, and meeting the specific needs of local and global labor markets.';
+    if (missEl && (about.mission || about.mission_text)) missEl.textContent = about.mission || about.mission_text;
     var valEl = document.getElementById('aboutValues');
-    if (valEl) valEl.textContent = about.values || 'Quality: Maintaining high standards in teaching, tools, and student performance.\nInclusivity: Offering equal access, fair treatment, and support for all diverse and marginalized learners.\nIntegrity: Acting with honesty, accountability, and strong professional ethics.\nInnovation: Encouraging creative thinking, modern digital tools, and problem-solving.\nCollaboration: Building strong partnerships with local businesses and industries to secure jobs for graduates.';
+    if (valEl && (about.values || about.values_text)) valEl.textContent = about.values || about.values_text;
     var pnEl = document.getElementById('principalName');
-    if (pnEl) pnEl.textContent = about.principal_name || about.principalName || 'Mr. Man Bahadur Thapa';
+    if (pnEl && (about.principal_name || about.principalName)) pnEl.textContent = about.principal_name || about.principalName;
     var pmEl = document.getElementById('principalMessage');
-    if (pmEl) pmEl.textContent = about.principal_message || about.principalMessage || 'Dear Students, Parents, and Well-wishers, it is my privilege to welcome you to Shree Saraswati Secondary School, where general and technical education go hand in hand. With a dedicated team of teachers and staff, we are committed to quality education that builds strong character, practical skills, and a lifelong love of learning. I believe every child can succeed when supported by caring teachers and engaged families, and I look forward to working together to help each student reach their full potential.';
+    if (pmEl && (about.principal_message || about.principalMessage)) pmEl.textContent = about.principal_message || about.principalMessage;
     var gbEl = document.getElementById('generalBlockDesc');
-    if (gbEl) gbEl.textContent = about.general_block || about.generalBlock || 'General Block';
+    if (gbEl && (about.general_block || about.generalBlock)) gbEl.textContent = about.general_block || about.generalBlock;
     var tbEl = document.getElementById('technicalBlockDesc');
-    if (tbEl) tbEl.textContent = about.technical_block || about.technicalBlock || 'Technical Block';
+    if (tbEl && (about.technical_block || about.technicalBlock)) tbEl.textContent = about.technical_block || about.technicalBlock;
     var ppEl = document.getElementById('principalPhoto');
-    if (ppEl) ppEl.src = about.principal_photo || about.principalPhoto || 'assets/images/Teaching Staff/Man Bahadur Thapa.webp';
+    if (ppEl && (about.principal_photo || about.principalPhoto)) ppEl.src = about.principal_photo || about.principalPhoto;
+    // about.html stats
+    var map = { aboutStatStudents: stats.students, aboutStatTeachers: (Number(stats.teachers||0) + Number(stats.staff||0)) || stats.teachers, aboutStatGraduates: stats.graduates, aboutStatYears: stats.years };
+    Object.keys(map).forEach(function(id){ var el=document.getElementById(id); if(el && map[id] !== undefined && map[id] !== null && map[id] !== '') el.textContent = String(map[id]); });
   }); },
 
   renderStats() { return DataStore.get('STATS').then(function (stats) {
@@ -557,28 +573,37 @@ var App = {
   },
 
   renderTeachers() { return DataStore.get('TEACHERS').then(function (teachers) {
-    teachers = teachers || [];
+    teachers = Array.isArray(teachers) ? teachers : [];
     if (!teachers.length) teachers = typeof teacherData !== 'undefined' ? teacherData : [];
     var container = document.getElementById('teachersGrid');
     if (!container) return;
+    function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
     var cards = teachers.map(function (t) {
       var photo = t.photo_url || t.photo || '';
-      var placeholder = getPlaceholderImage(t.name || 'T');
-      return '<div class="teacher-card"><img src="' + (photo || placeholder) + '" alt="' + (t.name || '') + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + placeholder + '\'"><div class="tinfo"><h4>' + (t.name || '') + '</h4>' + (t.subject ? '<span class="tsubject">' + t.subject + '</span>' : '') + (t.qualification ? '<p class="tqual">' + t.qualification + '</p>' : '') + '</div></div>';
+      var name = t.name || t.full_name || '';
+      var subject = t.subject || t.appointed_subject || '';
+      var qualification = t.qualification || '';
+      var placeholder = getPlaceholderImage(name || 'T');
+      var safePhoto = (photo || placeholder).replace(/"/g,'&quot;');
+      return '<div class="teacher-card"><img src="' + safePhoto + '" alt="' + esc(name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + placeholder + '\'"><div class="tinfo"><h4>' + esc(name) + '</h4>' + (subject ? '<span class="tsubject">' + esc(subject) + '</span>' : '') + (qualification ? '<p class="tqual">' + esc(qualification) + '</p>' : '') + '</div></div>';
     }).join('');
     container.innerHTML = '<div class="teachers-track">' + cards + cards + '</div>';
     initMarqueeNav(container, 'teachers', teachers.length);
   }); },
 
   renderStaff() { return DataStore.get('STAFF').then(function (staff) {
-    staff = staff || [];
+    staff = Array.isArray(staff) ? staff : [];
     if (!staff.length) staff = typeof staffData !== 'undefined' ? staffData : [];
     var container = document.getElementById('staffGrid');
     if (!container) return;
+    function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
     var cards = staff.map(function (s) {
       var photo = s.photo_url || s.photo || '';
-      var placeholder = getPlaceholderImage(s.name || 'S');
-      return '<div class="staff-card"><img src="' + (photo || placeholder) + '" alt="' + (s.name || '') + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + placeholder + '\'"><div class="sinfo"><h4>' + (s.name || '') + '</h4><span class="sposition">' + (s.position || '') + '</span></div></div>';
+      var name = s.name || s.full_name || '';
+      var position = s.position || s.role || s.designation || '';
+      var placeholder = getPlaceholderImage(name || 'S');
+      var safePhoto = (photo || placeholder).replace(/"/g,'&quot;');
+      return '<div class="staff-card"><img src="' + safePhoto + '" alt="' + esc(name) + '" loading="lazy" onerror="this.onerror=null;this.src=\'' + placeholder + '\'"><div class="sinfo"><h4>' + esc(name) + '</h4>' + (position ? '<span class="sposition">' + esc(position) + '</span>' : '') + '</div></div>';
     }).join('');
     container.innerHTML = '<div class="staff-track">' + cards + cards + '</div>';
     initMarqueeNav(container, 'staff', staff.length);
