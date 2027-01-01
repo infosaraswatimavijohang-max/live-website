@@ -1,6 +1,6 @@
 # Shree Saraswati Secondary School
 
-Static HTML/CSS/JS — no build, test, lint, CI, `package.json`, or `opencode.json`. Node is used only for syntax and BS date checks. `DESIGN.md` (visual spec) and `PRODUCT.md` (brand/voice) are the reference docs. `README.md` lags reality (says `Login_portal.html` is ~6800 lines, lists 5 migrations) — trust executable sources.
+Static HTML/CSS/JS — no build, test, lint, CI, `package.json`, or `opencode.json`. Node is used only for syntax and BS date checks. `DESIGN.md` (visual spec), `PRODUCT.md` (brand/voice), and `README.md` (project overview) are the reference docs, synced with the executable sources; when in doubt, trust executable sources. `graphify-out/` is gitignored local knowledge-graph output (`python -m graphify extract .` or `python -m graphify update .`).
 
 ## Running & verifying
 
@@ -64,7 +64,7 @@ Static HTML/CSS/JS — no build, test, lint, CI, `package.json`, or `opencode.js
 
 ## SQL migrations
 
-Paste into Supabase SQL Editor in numeric order; not idempotent-guarded as a set, and a missing migration degrades features rather than breaking pages. Beyond the core (`001`, `002`, `004`): `006` fee tables + `public_all` RLS, `007` six `*_bs` columns, `008` alumni tables, `009`/`010` exam documents / Backup bucket + tables, `011` `subjects.credit_hour`, `012` drops `UNIQUE(student_id, academic_year)` on `student_discounts`, `013` `discount_months`, `014` `site_settings` + admin credentials, `015` testimonials, `016` recovery emails, `017` EmailJS OTP RPCs, `018` `student_works` + `site_settings.section_texts` (homepage CMS). `007_gallery_storage` is superseded (admin gallery storage only); `student_photo_updates.sql`/`teacher_photo_updates.sql` (~12 MB) are one-time data migrations, not schema.
+Paste into Supabase SQL Editor in numeric order; not idempotent-guarded as a set, and a missing migration degrades features rather than breaking pages. Beyond the core (`001`, `002`, `004`): `006` fee tables + `public_all` RLS, `007` six `*_bs` columns, `008` alumni tables, `009`/`010` exam documents / Backup bucket + tables, `011` `subjects.credit_hour`, `012` drops `UNIQUE(student_id, academic_year)` on `student_discounts`, `013` `discount_months`, `014` `site_settings` + admin credentials, `015` testimonials, `016` recovery emails, `017` EmailJS OTP RPCs, `018` `student_works` + `site_settings.section_texts` (homepage CMS), `019` idempotent CMS compatibility migration (missing `slides/about/stats/programs/marquee/student_works[/admissions]` tables/columns + public-read/admin-manage RLS for CMS CRUD). `007_gallery_storage` is superseded (admin gallery storage only); `student_photo_updates.sql`/`teacher_photo_updates.sql` (~12 MB) are one-time data migrations, not schema.
 
 ## Email OTP password reset (`js/password_reset.js`)
 
